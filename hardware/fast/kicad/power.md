@@ -197,7 +197,7 @@ No false alarm in 200 simulated hours for each row. The pack's fuse isn't counte
 | Wait of a regular test | 121 s | 133 s |
 | Found by the regular test alone | 706 s; 722 s by calculation | 722 s; 733 s by calculation |
 
-**What stays unfound, then:** a short that begins within about 8 s of rest after a change of pack or after a test, or while a contact keeps coming and going, until the next test: up to 10 minutes and the wait above. **After a swap, one pack off and another on 5 to 60 s later, the one test in 10 minutes goes to the first change** [S, notes of `packon`; 3 Ω]:
+**What stays unfound, then:** a short that begins within about 8 s of rest after a test, or after a change of pack that gets no test of its own, or while a contact keeps coming and going, until the next test: up to 10 minutes and the wait above. **After a swap, one pack off and another on 5 to 60 s later, the one test in 10 minutes goes to the first change** [S, notes of `packon`; 3 Ω]:
 
 | | One test in 10 minutes, as decided | Two, asked for only by packs that go |
 |---|---|---|
@@ -206,7 +206,7 @@ No false alarm in 200 simulated hours for each row. The pack's fuse isn't counte
 | Dark for a healthy pump with a bad contact | 0.8 % | 1.7 % |
 
 It takes a broken current reading, a swap and a short within 10 minutes of it. "At most about 12 minutes" covers it.
- The remaining pack's fuse isn't counted; at 1 Ω it carries about 15 A and may open.
+The remaining pack's fuse isn't counted; at 1 Ω it carries about 15 A and may open.
 
 **A prepared option, not built in: read each dose of a run too** [S, the notes of `runs`]. The mean over the last 20 ms of a dose's steps, plus the usual sag in a dose, goes into the same list of 32; reference and limit stay. PRIME and PURGE count as doses. The table above has the times: found after 1 to 2 s in the median and within 5 s, with at most 1.0 kJ. One exception: a 3 Ω short at 10.5 V (36 W) in a row of 255 doses and more took up to 45 s.
 

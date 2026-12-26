@@ -646,13 +646,13 @@ def session(name, hours=2, patience=PATIENCE, waiting=True, first=600.0, room=RO
 
 
 def watch(sag, dip, ohm, volts, turns, short=None, hours=1, n=200, seed=1, median=32, floor=FLOOR, step=None, know=True, inrun=False, naive=False, noise=NOISE,
-          events=(), forced=None, after=300, loss=None, early=False, droop=1, patience=PATIENCE, free=None, log=None, lead=None, soon="goes", gains=True):
+          events=(), forced=None, after=300, loss=None, early=False, droop=1, patience=PATIENCE, free=None, log=None, lead=None, soon="goes", gains=True, quiet=ROOM):
     """The 2200 uF compared with itself, in time, for n sessions. Reading: mean over the last 20 ms before a movement, at least 40 ms after the last one.
     `turns`: one period of movements. `short`: begins while the motor turns if the period has runs. `step`: V by which the pack that takes over is lower; the other one is taken off.
     `know`: a pack reading that goes or comes starts the list and the reference afresh. `inrun`, a prepared option: each dose in a run is read too, and the usual sag in a dose added back; `naive` forgets to add it.
     Returns alarms per hour (with `step`: the share of sessions with one within 5 minutes), or the delays in s from the short to the alarm.
     `events`: [(s after `on`, V)], a pack reading goes or comes and the 2200 uF steps by V. `forced`: such a change also forces the test in the first pause of 10 s, at most that often
-    in 10 minutes; and 10 minutes after the last test one is due anyway. `droop`: share of that recovery. `soon`: the test after a pack that goes (V below 0, or `loss`) takes the first rest with nothing waiting, 90 ms after the last change at the earliest; one put on waits like the regular test, so that it also finds a short that follows soon; "any": both at once; None: both wait. `gains`: a pack put on asks for a test too. `patience`: s after which a test that is due no longer waits for a pause of 10 s, but takes the next rest with nothing waiting; `free`: the steps that have one. `early`: a change during the test itself asks for another one. `loss`: (s after the short, sag then, ohm then): the short takes one pack with it.
+    in 10 minutes; and 10 minutes after the last test one is due anyway. `droop`: share of that recovery. `soon`: the test after a pack that goes (V below 0, or `loss`) takes the first rest with nothing waiting, 90 ms after the last change at the earliest; one put on waits like the regular test, so that it also finds a short that follows soon; "any": both at once; None: both wait. `gains`: a pack put on asks for a test too. `quiet`: s without a change before a test begins. `patience`: s after which a test that is due no longer waits for a pause of 10 s, but takes the next rest with nothing waiting; `free`: the steps that have one. `early`: a change during the test itself asks for another one. `loss`: (s after the short, sag then, ohm then): the short takes one pack with it.
     `after`: s looked at from `on`. `lead`: in every fourth session the short begins so many s after the period's beginning; a list is gone through in turn. `log`: gets the forced tests per session and the share of time they keep the pump dark.
     `ohm`: of the pack; it recovers from a load by 1/3 of that in 1 s and by 2/3 in 60 s [A]."""
     g, on = np.random.default_rng(seed), 120
@@ -698,7 +698,7 @@ def watch(sag, dip, ohm, volts, turns, short=None, hours=1, n=200, seed=1, media
             asked = by_pack | (t - lately >= 600)
             waits = np.where(asked, waits + GRID, 0)
             room = rest >= 2 * GRID if free is None else free[(j + phase) % len(turns)]
-            go = np.flatnonzero(~dark & ~now_on & asked & ((rest >= 10) | room & ((waits > patience) | by_pack & rush)) & (t - changed >= ROOM))
+            go = np.flatnonzero(~dark & ~now_on & asked & ((rest >= 10) | room & ((waits > patience) | by_pack & rush)) & (t - changed >= quiet))
             if len(go):
                 if shorted:
                     delay[go] = np.where(np.isnan(delay[go]), t - on, delay[go])
@@ -1119,7 +1119,7 @@ def plants(parts):
     yield "a pack put on: its test comes at once", lambda: case_packon(parts, only="swap", soon="any")
     yield "a row of doses 0.147 s apart: the median of 96 readings", lambda: case_runs(parts, packs=stiff, ohms=(3,), only="274 doses 0.147 s apart", median=96)
     yield "a row of doses, PRIME, PURGE: the median of 96 readings", lambda: case_runs(parts, packs=stiff, ohms=(3,), only="274 doses 0.14 s apart, PRIME, 3.5 s dark, PURGE", median=96)
-    yield "a pack put on: a bounce counted as many packs", lambda: case_packon(parts, only="bounce", early=True, forced=999)
+    yield "a pack put on: the test begins while the contact still bounces, and each bounce asks for another one", lambda: case_packon(parts, only="bounce", early=True, forced=999, quiet=0)
     yield "a pack changed: the test needs only an empty queue, no 90 ms", lambda: case_packon(parts, only="swap", room=.001)
     yield "a bad contact: forced tests without a limit", lambda: case_packon(parts, only="loose", forced=999)
     yield "transistor of pack B missing", lambda: case_packs(cut(find("SQM120P04-04L", "pack_b", "vpacks"), "2"))
