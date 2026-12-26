@@ -45,7 +45,7 @@ ngspice, from KiCad's own netlist. The models are our own fits to the makers' sh
 | One regulator taken out | The others stay. Without 5 V both 3.3 V go too | |
 | 3.3 V above 5 V while all falls | 0.04 V; 3.3 V if 5 V is shorted | 20 V |
 
-`power.py plant` plants 36 faults, at least one per closing test. Each makes its test fail.
+`power.py plant` plants 43 faults, at least one per closing test. Each makes its test fail.
 
 **Rail fall: the limit of 600 ms is right, 500 would be too short.** 1 kΩ and 470 µF give 325 ms, whatever the voltage. On top: capacitor +20 % when new and up to +25 % over its life [V], +5 % when warm [A], four ceramics on sheets 3a and 3b +1.4 %, bleeder +2 %, converter 2.4 %, the chip's internal clock 1.75 %. All at once 552 ms. What the limit has to find, a shorted supply switch or an open bleeder, takes seconds or never falls: 600 finds it as surely as 400.
 
@@ -137,49 +137,78 @@ Tried at 10.5, 13.5 and 16.8 V, healthy and with 1 mΩ also at 12 and 15 V; two 
 
 | The short begins in | Found after, latest | Heat in the short until then, at most (1 Ω, 264 W) | If each dose were read (prepared option, below) |
 |---|---|---|---|
-| Rewards of 1.5 s, one every 5 s | 6.8 s | 1.7 kJ | 3.9 s, 0.9 kJ |
-| Rewards of 1.5 s, 0.3 s apart, up to the minute limit | 16 s | 3.8 kJ | 4.2 s, 1.0 kJ |
-| Rewards of 4 s, one every 15 s | 8.0 s | 2.0 kJ | 4.2 s, 1.0 kJ |
-| Rewards of 4 s, 0.3 s apart, up to the minute limit | 19 s | 5.0 kJ | 4.2 s, 1.0 kJ |
-| PRIME or PURGE of 16 s | 20 s | 5.2 kJ | 4.2 s, 1.0 kJ |
-| PRIME, 3.5 s dark, PURGE | 35 s | 9.3 kJ | 4.6 s, 1.0 kJ |
-| Single doses at the minute limit, one every 0.22 s | 4.5 s | 0.9 kJ | 2.4 s, 0.5 kJ |
+| Rewards of 1.5 s, one every 5 s | 6.8 s | 1.7 kJ | 4.0 s, 0.9 kJ |
+| Rewards of 1.5 s, 0.3 s apart, up to the minute limit | 16 s | 3.8 kJ | 5.8 s, 1.0 kJ |
+| Rewards of 4 s, one every 15 s | 8.1 s | 2.0 kJ | 4.5 s, 1.0 kJ |
+| Rewards of 4 s, 0.3 s apart, up to the minute limit | 20 s | 5.0 kJ | 6.0 s, 1.0 kJ |
+| PRIME or PURGE of 16 s | 20 s | 5.2 kJ | 6.5 s, 1.0 kJ |
+| PRIME, 3.5 s dark, PURGE | 36 s | 9.3 kJ | 6.5 s, 1.0 kJ |
+| Single doses at the minute limit, one every 0.22 s | 4.1 s | 0.9 kJ | 2.4 s, 0.5 kJ |
 | 265 doses in a row with the queue always full, or 255 paced, then one every 8 s | 22 s | 5.8 kJ | 45 s (3 Ω, 10.5 V; median 1.1 s), 1.6 kJ |
 
 No false alarm in 200 simulated hours for each row. The pack's fuse isn't counted; it may open earlier.
 
-**By calculation it can be longer** [C, independent review; without noise]. A reading needs 60 ms of rest, and in a row of doses 0.10 to 0.147 s apart there is none. The cases above are the longest simulated, not a limit.
+**Rows of doses too close for a reading, then PRIME and PURGE** [S, `runs`; the same shorts and packs]. A reading needs 60 ms of rest; at 0.10 to 0.147 s from dose to dose none is counted. The independent review calculated the same without noise: 42, 54 and 72 s. PRIME and PURGE with 15 s each, the longest that the microcontroller lets 240 quarter turns run.
 
-| The short begins with | Found after |
-|---|---|
-| 153 doses, 70.8 or 140 ms apart | 15 or 25 s |
-| 274 doses, 70.8 or 140 ms apart | 24 or **42 s** |
-| 274 doses at 70.8 ms, PRIME of 15 s, 3.5 s dark, PURGE of 15 s | **54 s** |
-| The same at 140 ms | **72 s, 19 kJ at 264 W** |
+| The short begins with | Found after, latest | Heat, 1 Ω at 264 W |
+|---|---|---|
+| 274 doses, 0.10 s apart | 31 s | 8.2 kJ |
+| 274 doses, 0.14 s apart | 42 s | 11 kJ |
+| 274 doses, 0.147 s apart | 44 s | 12 kJ |
+| 274 doses at 70.8 ms, PRIME, 3.5 s dark, PURGE | 53 s | 14 kJ |
+| The same at 0.14 s | 72 s | 19 kJ |
+| **The same at 0.147 s** | **74 s** | **19 kJ** |
 
 **A pack taken off** [S, `power.py packoff`]. The voltage steps down to the other pack. By the voltage alone it can't be told from a short: with stiff packs 0.1 V set the check off in 50 to 90 % of the sessions, 0.2 V always; with weak ones 0.5 V in up to 44 %, 1 V always. **The pack's own reading tells it:** it falls below 7 V within 70 ms, at 0.05 and at 1 V, at rest and in a dose, while a short of 1 Ω leaves even a weak pack at 9 V. **So: a pack reading that goes or comes starts the 32 readings, the reference and the usual sag in a dose afresh.** No false alarm then, from 0.05 to 1 V.
 **The price:** the check then needs about 8 s of rest before it can compare again, and a short that is there by then becomes part of the reference. **So the change also forces the test** (arming anew, about 5 s dark) while `current` is run anyway, as 10 minutes without a test do. **At most one in 10 minutes because of packs;** a further change waits until these are over. Changes before or during the test ask for no second one, so a pack that bounces on counts once.
 
 **When a test that is due begins** [K]; the same for the one after a pack's change and for the regular one after 10 minutes:
-- In the first pause of 10 s.
-- **After 60 s of waiting, in the next 90 ms with nothing turning, nothing waiting and no new request.** "Nothing waiting" alone isn't enough: at 70.8 ms from pulse to pulse the queue is empty for a few ms again and again within a reward, and the motor rests after 16 doses. With 90 ms the test never cut a reward paced at 70.8 ms.
-- **Such 90 ms always come.** The minute limit of 275 doses leaves the motor still for at least 36 s of any 60, in at most 275 pieces: one of them has 130 ms or more [C]. With the limit at its upper bound of 330, 98 ms. So don't make the 90 ms longer. **The longest a test can wait is about 120 s** [C]: up to 105 s with a row of 270 doses 0.17 s apart, then single ones [S, independent review with `session`], and a PRIME of 15 s. Doses 0.12 to 0.17 s apart leave no gap of 90 ms; at 70.8 ms the same row gives 59 s. Our own patterns gave 76 s without PRIME.
+- **The regular test after 10 minutes:** in the first pause of 10 s; after 60 s of waiting, in the next 90 ms with nothing turning, nothing waiting and no new request.
+- **The test after a pack that goes:** in the first such 90 ms at once, counted from the last change at the earliest. A short can take a pack away, so it is looked for at once.
+- **The test after a pack that is put on** waits like the regular one. A short can't put a pack on, but it can come seconds after. At once, the test would be over before that short, which then becomes part of the reference: found after up to 658 s if it comes 2 s after the pack, instead of 75 s [S, `packon`, requests without a pause of 10 s; 3 Ω].
+- "Nothing waiting" alone isn't enough: at 70.8 ms from pulse to pulse the queue is empty for a few ms again and again within a reward, and the motor rests after 16 doses. With 90 ms no test cut a reward paced at 70.8 ms to 0.173 s.
+- **Such 90 ms always come.** The minute limit of 275 doses leaves the motor still for at least 36 s of any 60, in at most 275 pieces: one of them has 130 ms or more [C]. With the limit at its upper bound of 330, 98 ms. So don't make the 90 ms longer.
+- **The longest without such 90 ms is 62 s:** 274 doses 0.173 s apart, then PRIME of 15 s. **So a regular test waits 122 s at most** [C]; simulated 121 s, with 270 doses at 0.12 s 106 s, at 0.17 s 120 s [S, `regular`]. The 3.5 s of dark after PRIME always have room for it.
 - **What it can cut:** a reward whose pulses are more than about 0.17 s apart. The pump can't tell that from single doses.
 
 | [S, `power.py packon`, `packlost`; the same assumptions] | Result |
 |---|---|
 | A healthy pump, a pack put on, up to 1 V higher, or lower | No false alarm. One test, also when it bounces for 90 ms |
 | A short of 3 Ω 20 s after a pack was put on | Found after 8 s at the latest. Without a look at the pack readings, in some cases not within 15 minutes |
-| **A short opens one pack's fuse or protection, the other pack goes on feeding it.** 1 and 3 Ω; the pack goes 0.1 to 60 s after the start; pauses of 10 s come | Found after 26 s at the latest; up to 6.7 kJ |
-| The same, requests never pause for 10 s; six patterns up to the minute limit | Found 78 s after the pack went at the latest; up to 21 kJ, also if the other pack doesn't sink slowly under load. Without the 60 s: up to 227 kJ in 15 minutes, and on after them |
-| `power.py regular`: a short that the comparison doesn't see, requests never pause for 10 s | Found by the regular test after 675 s at the latest; by calculation after 720 s. If it takes 264 W, that is about 190 kJ [C] |
+| **A short opens one pack's fuse or protection, the other pack goes on feeding it.** 1 and 3 Ω; the pack goes 0.1 to 60 s after the start; pauses of 10 s come | Found 16 s after the pack went at the latest; up to 5.2 kJ |
+| The same, requests never pause for 10 s, six patterns without PRIME | Found 18 s after the pack went at the latest; up to 5.8 kJ |
+| The same, five patterns with PRIME after a row | **Found 62 s after the pack went at the latest, 103 s after the short began;** 122 s by calculation. Up to 16 kJ. If this test waited like the regular one: 122 s after the pack went and 166 s after the short began, 43 kJ |
+| A healthy pump, a pack that goes in any of these patterns | No reward cut. The test comes within 1 s with single doses and short rewards, 17 s in a row of 265, 60 s with PRIME after the slowest row |
+| A short of 3 Ω 2 to 8 s after a pack was put on, requests never pause for 10 s | Found after 75 s at the latest |
+| One pack taken off, another put on 5, 20 or 60 s later, healthy | No false alarm. One test, after the first change |
+| `power.py regular`: a short that the comparison doesn't see, requests never pause for 10 s | Found by the regular test after 706 s at the latest; by calculation after 722 s. If it takes 264 W, that is about 190 kJ [C] |
 | `regular`, healthy, requests never pause for 10 s | 25 to 27 s of dark an hour (0.75 %), 5 s about every 11 minutes. A sender that doesn't watch the light loses 6 to 115 of about 16,000 requests an hour; no reward was cut |
 | A contact that comes and goes every 2, 7 or 20 s, for 20 minutes, healthy | Dark for 0.8 % of the time. Without the limit 25 to 75 %: useless. With three tests in 10 minutes 2.5 % |
 | A short of 3 Ω while the contact does that | With changes every 2 or 7 s only by the next test: after up to 10 minutes and the wait above, about 50 kJ at 16.8 V. Every 20 s: after 4 s, or after up to 10 minutes with rewards of 4 s |
 
-**What stays unfound, then:** a short that begins within about 8 s of rest after a change of pack or after a test, or while a contact keeps coming and going, until the next test: up to 10 minutes and the wait above. The remaining pack's fuse isn't counted; at 1 Ω it carries about 15 A and may open.
+**The longest times if a named person raises both limits to their fixed bounds,** 330 doses a minute and 260 quarter turns a press (16.2 s) [S]:
 
-**A prepared option, not built in: read each dose of a run too** [S, the notes of `runs`]. The mean over the last 20 ms of a dose's steps, plus the usual sag in a dose, goes into the same list of 32; reference and limit stay. PRIME and PURGE count as doses. The table above has the times: found after 1 to 2 s in the median and within 5 s, with at most 1.0 kJ. One exception: a 3 Ω short at 10.5 V (36 W) in a row of 255 doses and more took up to 45 s.
+| | Today's limits | At the bounds |
+|---|---|---|
+| Row at 0.147 s, PRIME, 3.5 s dark, PURGE: short found after | 74 s, 19 kJ | 84 s, 22 kJ |
+| A pack lost to the short: found after the pack went | 62 s | 73 s |
+| The same, after the short began | 103 s; 122 s by calculation | 133 s; 141 s by calculation |
+| Heat of that case | 16 kJ | 34 kJ |
+| Wait of a regular test | 121 s | 133 s |
+| Found by the regular test alone | 706 s; 722 s by calculation | 722 s; 733 s by calculation |
+
+**What stays unfound, then:** a short that begins within about 8 s of rest after a test, or after a change of pack that gets no test of its own, or while a contact keeps coming and going, until the next test: up to 10 minutes and the wait above. **After a swap, one pack off and another on 5 to 60 s later, the one test in 10 minutes goes to the first change** [S, notes of `packon`; 3 Ω]:
+
+| | One test in 10 minutes, as decided | Two, asked for only by packs that go |
+|---|---|---|
+| A short 3 s after the second pack was put on | found after up to 652 s | the same; no second test is asked for |
+| A short 60 s after that, which takes a pack with it | found after up to 553 s | 18 s |
+| Dark for a healthy pump with a bad contact | 0.8 % | 1.7 % |
+
+It takes a broken current reading, a swap and a short within 10 minutes of it. "At most about 12 minutes" covers it.
+The remaining pack's fuse isn't counted; at 1 Ω it carries about 15 A and may open.
+
+**A prepared option, not built in: read each dose of a run too** [S, the notes of `runs`]. The mean over the last 20 ms of a dose's steps, plus the usual sag in a dose, goes into the same list of 32; reference and limit stay. PRIME and PURGE count as doses. The table above has the times: found after 1 to 2 s in the median and within 7 s, with at most 1.0 kJ. One exception: a 3 Ω short at 10.5 V (36 W) in a row of 255 doses and more took up to 50 s, 1.8 kJ.
 
 | Noise of one reading | False alarms with it | With the rule as it is |
 |---|---|---|
