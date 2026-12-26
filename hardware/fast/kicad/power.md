@@ -137,13 +137,13 @@ Tried at 10.5, 13.5 and 16.8 V, healthy and with 1 mΩ also at 12 and 15 V; two 
 
 | The short begins in | Found after, latest | Heat in the short until then, at most (1 Ω, 264 W) | If each dose were read (prepared option, below) |
 |---|---|---|---|
-| Rewards of 1.5 s, one every 5 s | 6.8 s | 1.7 kJ | 3.9 s, 0.9 kJ |
-| Rewards of 1.5 s, 0.3 s apart, up to the minute limit | 16 s | 3.8 kJ | 4.2 s, 1.0 kJ |
-| Rewards of 4 s, one every 15 s | 8.0 s | 2.0 kJ | 4.2 s, 1.0 kJ |
-| Rewards of 4 s, 0.3 s apart, up to the minute limit | 19 s | 5.0 kJ | 4.2 s, 1.0 kJ |
-| PRIME or PURGE of 16 s | 20 s | 5.2 kJ | 4.2 s, 1.0 kJ |
-| PRIME, 3.5 s dark, PURGE | 35 s | 9.3 kJ | 4.6 s, 1.0 kJ |
-| Single doses at the minute limit, one every 0.22 s | 4.5 s | 0.9 kJ | 2.4 s, 0.5 kJ |
+| Rewards of 1.5 s, one every 5 s | 6.8 s | 1.7 kJ | 4.0 s, 0.9 kJ |
+| Rewards of 1.5 s, 0.3 s apart, up to the minute limit | 16 s | 3.8 kJ | 5.8 s, 1.0 kJ |
+| Rewards of 4 s, one every 15 s | 8.1 s | 2.0 kJ | 4.5 s, 1.0 kJ |
+| Rewards of 4 s, 0.3 s apart, up to the minute limit | 20 s | 5.0 kJ | 6.0 s, 1.0 kJ |
+| PRIME or PURGE of 16 s | 20 s | 5.2 kJ | 6.5 s, 1.0 kJ |
+| PRIME, 3.5 s dark, PURGE | 36 s | 9.3 kJ | 6.5 s, 1.0 kJ |
+| Single doses at the minute limit, one every 0.22 s | 4.1 s | 0.9 kJ | 2.4 s, 0.5 kJ |
 | 265 doses in a row with the queue always full, or 255 paced, then one every 8 s | 22 s | 5.8 kJ | 45 s (3 Ω, 10.5 V; median 1.1 s), 1.6 kJ |
 
 No false alarm in 200 simulated hours for each row. The pack's fuse isn't counted; it may open earlier.
@@ -152,8 +152,8 @@ No false alarm in 200 simulated hours for each row. The pack's fuse isn't counte
 
 | The short begins with | Found after, latest | Heat, 1 Ω at 264 W |
 |---|---|---|
-| 274 doses, 0.10 s apart | 32 s | 8.2 kJ |
-| 274 doses, 0.14 s apart | 43 s | 11 kJ |
+| 274 doses, 0.10 s apart | 31 s | 8.2 kJ |
+| 274 doses, 0.14 s apart | 42 s | 11 kJ |
 | 274 doses, 0.147 s apart | 44 s | 12 kJ |
 | 274 doses at 70.8 ms, PRIME, 3.5 s dark, PURGE | 53 s | 14 kJ |
 | The same at 0.14 s | 72 s | 19 kJ |
@@ -208,7 +208,7 @@ No false alarm in 200 simulated hours for each row. The pack's fuse isn't counte
 It takes a broken current reading, a swap and a short within 10 minutes of it. "At most about 12 minutes" covers it.
 The remaining pack's fuse isn't counted; at 1 Ω it carries about 15 A and may open.
 
-**A prepared option, not built in: read each dose of a run too** [S, the notes of `runs`]. The mean over the last 20 ms of a dose's steps, plus the usual sag in a dose, goes into the same list of 32; reference and limit stay. PRIME and PURGE count as doses. The table above has the times: found after 1 to 2 s in the median and within 5 s, with at most 1.0 kJ. One exception: a 3 Ω short at 10.5 V (36 W) in a row of 255 doses and more took up to 45 s.
+**A prepared option, not built in: read each dose of a run too** [S, the notes of `runs`]. The mean over the last 20 ms of a dose's steps, plus the usual sag in a dose, goes into the same list of 32; reference and limit stay. PRIME and PURGE count as doses. The table above has the times: found after 1 to 2 s in the median and within 7 s, with at most 1.0 kJ. One exception: a 3 Ω short at 10.5 V (36 W) in a row of 255 doses and more took up to 50 s, 1.8 kJ.
 
 | Noise of one reading | False alarms with it | With the rule as it is |
 |---|---|---|
