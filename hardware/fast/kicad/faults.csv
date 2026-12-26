@@ -6,6 +6,7 @@ A dose that doesn't end,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_A1_M,
 Each dose turned too far,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_A1_M,
 "Same, and the step count has failed too",RUN_A_M RUN_B_M,STM32G081RBT6@RUN_A_M,
 FPGA switches both phases at the same moment,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_B1_M,
+FPGA turns too far while doses are open,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,
 Step count reads wrong,LEG_A1_M LEG_B1_M ENC_A_M,STM32G081RBT6@LEG_A1_M,
 FPGA drives a permission line high,PERM_MOTOR_F PERM_READY_F PM_GATE PR_GATE,R0805_10k@PERM_MOTOR_F BAT54@PERM_MOTOR_F R0805_10k@PERM_READY_F BAT54@PERM_READY_F,33 kohm
 "Microcontroller drives ""run"" or the light high",RUN_A_M RUN_B_M LIGHT_M,R0805_10k@RUN_A_M R0805_10k@RUN_B_M R0805_10k@LIGHT_M,68 kohm
@@ -75,7 +76,9 @@ CLEAR's wire shorted to ground after the lock,BTN_CLEAR_M,B4B-XH-A@BTN_CLEAR_W,
 "Same, three times",BTN_CLEAR_M,B4B-XH-A@BTN_CLEAR_W,not seen; the status line tells
 CLEAR's wire touches PRIME's,BTN_CLEAR_M BTN_PRIME_M BTN_PURGE_M,STM32G081RBT6@BTN_PRIME_M STM32G081RBT6@BTN_CLEAR_M,the microcontroller reads all of them
 PRIME or PURGE stuck pressed,BTN_PRIME_W BTN_PRIME_D BTN_PRIME BTN_PURGE BTN_PRIME_F BTN_PURGE_F BTN_PRIME_M,SM05@BTN_PRIME_W R0805_10k@BTN_PRIME_W BSS138@BTN_PRIME BSS138@BTN_PURGE R0805_10k@BTN_PURGE LCMXO2-1200HC@BTN_PRIME_F LCMXO2-1200HC@BTN_PURGE_F,
+PRIME or PURGE turns further,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,
 Motor rail lost in a movement,VMOT_SENSE READY,SQM120P04-04L@GATE_SW,
+Shaft turned by hand,,,without power no part of the board can see it
 Plug of the encoder or temperature sensor shorted,ENC_5V TEMP_W,MIC2091-1@ENC_5V R0805_10k@TEMP_W,
 Supply comes and goes,VBUS_SENSE,C_2200u_35V@VBUS,
 Number line broken or stuck,NUMBER_F,LCMXO2-1200HC@NUMBER_F,
