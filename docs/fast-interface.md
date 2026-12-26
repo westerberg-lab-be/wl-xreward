@@ -111,11 +111,14 @@ Sent on two fibers: to the experiment computer (wl-xcon) and to wl-sync's box. B
 | **`up`** | Milliseconds since the FPGA started, taken together with the totals. Shows how old the totals are |
 | **`lock`** | 0 = not locked. **Any other number = locked.** Random and new for every lock and every reason added (8.6) |
 | **`fail`** | 0 = nothing that a person could run anyway. Otherwise the number of the failed check: random, new for every failure and every word added, and new when "run anyway" begins or ends. **While `short` or `logic` stands it is 0:** they can't be run anyway |
-| **`force`** | 0, or the minutes left of "run anyway" (720 at most) and where it was chosen: `x` from Xcon, `b` at the box. The box can't record a name |
+| **`force`** | 0, or the minutes left of "run anyway" (720 at most) and where it was chosen, without a space: `x` from Xcon, `b` at the box, for example `718x`. The box can't record a name |
 | `rx` | `good,bad`: messages on the fourth fiber with a right checksum, and messages refused or damaged (8.6). Each starts at 0 with `boot` and goes on from 9999 to 1, never back to 0 (new, 2026-12-26). 0 only means "nothing since `boot`" |
 
 - The four totals (`given`, `refused`, `cancelled`, `unknown`) are 32 bit and only rise, also through a power cut. **The last doses before a power cut may be missing.**
 - **`up`** counts from the **FPGA's** start, from its crystal. It restarts with `fboot`, not with `boot`, and wraps after 49.7 days. If it stands still for 100 ms, the pump stops with `clock`, from 0.5 s with `logic`, and restarts its FPGA.
+  - **After a start `up` may stand at the stored old value, always with `armed=0`.** The pump gets ready only after it has taken in a new report.
+  - **With `armed=1` it stands only if the reports stop while the pump is ready.** A line with `armed=0` has then arrived within about 0.25 s; **within about 0.65 s if `clock` is run anyway** (calculated: 0.1 or 0.5 s until the stop, 0.1 s until the line begins, 43 ms for the line).
+- **The preset in `cfg` changes only when another version is loaded into the pump's FPGA,** never by a power cut or during a session.
 - **PRIME and PURGE are only in `staff`, in none of the four totals.** Waiting doses become `cancelled` when one is pressed.
 - A dose from a staff button on a shared fiber can't be told apart by the pump.
 
@@ -156,7 +159,7 @@ Sent on two fibers: to the experiment computer (wl-xcon) and to wl-sync's box. B
 |---|---|---|
 | `miss` | A dose was missing. Stands until 100 doses in a row were confirmed | **Look at the pump and the animal** |
 | `cuts` | The supply cut off a dose. Stands as long as `miss` does | Check plugs and packs |
-| `moved` | The shaft moved without a request, less than one dose | Watch it. For 10 minutes |
+| `moved` | The shaft moved without a request, less than one dose; or it stood more than 3 steps off when a dose was to start | Watch it. For 10 minutes |
 | `count` | Fewer turns than booked, or shaft and light disagree | Look at the pump. Until CLEAR |
 | **`phase`** (was `current`) | A phase current or the rail current reads out of its range at the start. **It says nothing about a dose:** neither "possibly one dose more" nor a wrong dose size | Look at the pump soon: phase fuse and its holder, motor plug. Until it reads right |
 | `sensor` | The temperature sensor or a current amplifier reads something that can't be true. **It no longer stops the pump** | Repair it soon |
@@ -370,9 +373,13 @@ Your receiver samples every 0.1 ms and separates these times with about 0.2 ms o
 ### 8.2 Kiosk
 Send "this reward is N doses" once, with a number. The bridge paces and reports requested, sent and confirmed. A reward during another one is refused as "busy".
 
+**How far apart its pulses are** (simulated by wl-xarcade, not measured; from request to request):
+- Mostly 60 ms. The longest gap in a healthy reward is 121.5 ms, right after the pump's rest. A supply test that is due (8.6) can't cut that.
+- After a disturbed light 177 to 188 ms were seen; by its code at most about 0.32 s. **There a supply test that is due can cut the reward.** We accept that: less juice, never more, and nothing is given later.
+
 ### 8.3 Chair rig (your engine paces by time)
 - One pulse per dose, **at least 70 ms apart, with `q250` only** (70.8 ms = 17 frames at 240 Hz). In simulation over 255 doses at most 2 were unconfirmed and none refused. At 62.5 ms up to 10 pile up.
-- **Within a reward the pulses are less than 0.15 s apart.** While `current` is run anyway, a supply test that is due begins in any 90 ms with nothing turning, waiting or asked for (8.6). Above about 0.17 s such a gap comes within a reward, and the test cuts it. At 70.8 ms it never does.
+- **Within a reward the pulses are 70 ms to less than 0.15 s apart** (agreed on paper by you, 2026-12-26; for the kiosk see 8.2). While `current` is run anyway, a supply test that is due begins in any 90 ms with nothing turning, waiting or asked for (8.6). Above about 0.17 s such a gap comes within a reward, and the test cuts it. At 70.8 ms it never does.
 - 15 doses then take about 1.1 s.
 - **No pulses preloaded in the card.** After a stop, send nothing. Up to 2 doses (about 0.13 mL) may still come.
 - **A line left high gives exactly one dose**, then nothing until it has been low. After 1 s the pump goes dark with `armed=0 why=quiet`. **A staff button on the same fiber doesn't work either until the line is low.** PRIME and PURGE at the box are separate and still work.
@@ -388,6 +395,7 @@ Send "this reward is N doses" once, with a number. The bridge paces and reports 
 
 ### 8.4 Status line
 - **Comparing after each reward is required** (section 6). The light alone can miss a dose.
+- **The checksum stays a CRC-8** (agreed on paper by you, 2026-12-26). About one damaged line in 256 can pass it. **So nothing that permits a reward rests on one line:** a second good line must say the same. That holds for the session's `HELLO` too (8.6).
 - **`conf`:** if it differs from the last one you saw, check `cfg` and the calibration before the next reward.
 
 ### 8.5 What the owner wants from wl-xcon
@@ -398,10 +406,12 @@ Decided by the owner on 2026-12-24. **None of this is described here as existing
 - **An effect of two answers together:** the pump keeps trying after every missing dose, and each missing dose counts as given, also toward the daily minimum. **If every dose misses, about 4 mL an hour are booked that the animal didn't get; it can look as if it had its juice when it had little.** So: raise the alert at the first `warn=miss` and keep it standing until the word is gone; show `unknown` apart from `given`, always.
 - **Alert:** when the pump locks, wl-xcon alerts a named person, who looks at animal and pump within 30 minutes. A lock is any `lock` number other than 0. Every `warn` word needs an alert too. **Silence of the line needs the same alert:** a pump without power sends nothing (our proposal; you agreed on 2026-12-24).
   - **Please let its text name the causes when the light is dark too:** "The pump sends nothing and is dark: it is switched off, has no power, or its fiber ports have failed. At the box: is it on, are the packs on? If so, take the animal away from the spout and press PRIME. If the pump turns, its ports have failed: use the slow pump and have it repaired. If nothing turns, that proves nothing: it may be locked, or waiting for CLEAR." The pump can report it only afterwards, when its ports work again: `warn=ports`.
+  - **Text when the line is silent but the light is on** (agreed on paper by you, 2026-12-26): "The pump sends no reports, but its light is on, so it has power and says it is ready. Check the status fiber and its plugs at both ends. Until reports come back, juice can't be checked against the pump's own count."
+- **Text for a wrong preset** (agreed on paper by you, 2026-12-26): "This pump is set to `<preset>`, and the kiosk works only with `q250`. This can't be changed at the box. Use another pump, and tell the person who looks after the pumps' firmware."
 - **The same alert if the pump isn't ready for more than about 70 s, whatever the reason** (our proposal, not the owner's word; you agreed on 2026-12-24). Example: a sender that never pauses for 1 s keeps the pump dark with `why=quiet`. The animal gets nothing, and no staff word appears.
   - **Not after a stop that you sent yourself;** that is a lock and has its own alert.
   - A PRIME or PURGE needs no exception: one press and the start after it take at most about 25 s. A button that stays pressed is ignored after 30 s, with `warn=button`.
-- **An alert for "ready but dark"** (**new, agreed on paper by wl-xcon, wl-sync and wl-xarcade, 2026-12-25;** the owner decided on 2026-12-25 that rewards go on: "Yes, go on with an alert (Recommended)"). If the light has been dark for 3 s without a break, and every complete line that arrived in this time, at least two, says `armed=1`, the light's path is broken. A healthy pump is never dark for more than 120 ms while `armed=1`. The pump can't notice this itself.
+- **An alert for "ready but dark"** (**new, agreed on paper by wl-xcon, wl-sync and wl-xarcade, 2026-12-25;** the owner decided on 2026-12-25 that rewards go on: "Yes, go on with an alert (Recommended)"). If the light has been dark for 3 s or longer without a break, and every complete line that arrived in the last 3 s, at least two, says `armed=1`, the light's path is broken. Only these last 3 s count: the dark may have begun with `armed=0`. A healthy pump is never dark for more than 120 ms while `armed=1`. The pump can't notice this itself.
   - **Raise the alert and go on by the totals.** The pump works, and its limits, locks and the stop don't need the light. `given` comes from the encoder. An alert that stopped the juice would make a working pump useless.
   - **One reward at a time.** Start it only on a line that is proved new (6), says `armed=1` and `queued=0`, with nothing open. **Start the next only when the last one is settled** (6). Pace the pulses by time, at least 70 ms apart (8.3).
   - **What is lost:** the exact time of each dose, and one of two confirmations. Record that with each reward given this way.
@@ -417,6 +427,7 @@ Decided by the owner on 2026-12-24. **None of this is described here as existing
   - **What the sync box supplies for it, as wl-sync reports:** every request with its time, whether the light went dark after it, and the status lines. It also reports a request whose light is still on 350 ms later.
 - **An alert for repeated supply tests that cut doses** (agreed on paper by wl-xcon, 2026-12-26). While `current` is run anyway, the pump may test its supply within a reward (8.6). Each time it can cut one dose, which is `unknown` and counts as given, with no `miss`. Every minute one, over 12 hours, would be up to about 47 mL on paper that the animal didn't get.
   - **Raise it when more than three times within an hour `why=test` came together with a rise of `unknown`.** Tests in a pause cut nothing and don't count: a healthy pump can reach six an hour.
+  - **The rise of `unknown` never comes before `why=test`:** it stands in the same line or in a later one.
   - **It blocks nothing.** The hour is counted from your record, so a restart of your program doesn't begin it afresh.
   - **It stays until a named person marks it as seen,** and comes again if it happens again.
   - It shows: "up to N mL recorded today may not have been given", beside the daily minimum.
@@ -439,12 +450,12 @@ Decided by the owner on 2026-12-24. **None of this is described here as existing
 **The stop fiber's plug also fits the reward port** (new; the rules below are agreed on paper by you, for chair rigs and kiosks, and by wl-xarcade, 2026-12-26). If the two are swapped:
 - **No juice from requests:** a reward pulse is far too short for a stop and is no message, and the light in a message, at most 0.94 ms, is too short for a request (2.9 ms). The pump says ready.
 - **A stop gives one dose.** The pump then goes dark, `why=quiet`, while your light lasts, and gets ready again after it. It isn't a lock. **During PRIME or PURGE a stop gives no dose, and they go on.** Repeated stops give at most one dose each; the third within 10 minutes locks, `stuck`, not `stop`, but surely only from about 1.1 s of dark between them.
-- **So, wherever a stop fiber is used: no reward until this session's own `HELLO` has counted, and again after any plug was pulled and put back.** Counted means: the first number of `rx` is another one than just before the `HELLO`, it isn't 0, and `boot` is the same. A number from before proves nothing.
+- **So, wherever a stop fiber is used: no reward until this session's own `HELLO` has counted, and again after any plug was pulled and put back.** Counted means: the first number of `rx` is another one than just before the `HELLO`, it isn't 0, and `boot` is the same. Before the first reward a second line must show it too (8.4). A number from before proves nothing.
 - **It is no dead end** (your condition): repeat `HELLO` a few times. If it still hasn't counted, a named person who has looked at the fibers may go on for that session, with a standing alert: "The pump can't be stopped from here. Switch it off at the box." What a kiosk with nobody near does is open; you ask the owner.
 - **If it didn't count, don't try to stop over the fiber at all:** tell staff to switch the pump off at the box.
-- **When you end repeated stops** (new, not answered yet; it replaces the rule by the totals): **If `why=stop` doesn't stand after a stop, send `HELLO` in the dark before the next one,** at least 20 ms after the light. If it counts, the fiber is right: go on with the stops. If two in a row don't count although new lines arrive with the same `boot`, end the stops and tell staff to switch the pump off at the box. A rise of the totals alone ends nothing: when pulses go on by themselves, a right stop also ends a dose as `unknown`.
+- **When you end repeated stops** (agreed on paper by you and wl-xarcade, 2026-12-26; it replaces the rule by the totals): **If `why=stop` doesn't stand after a stop, send `HELLO` in the dark before the next one,** at least 20 ms after the light. If it counts, the fiber is right: go on with the stops. If two in a row don't count although new lines arrive with the same `boot`, end the stops and tell staff to switch the pump off at the box. A rise of the totals alone ends nothing: when pulses go on by themselves, a right stop also ends a dose as `unknown`.
   - It fits into the dark of at most 3 s: 20 ms, the message, and a line that began at least 100 ms after it; that line has arrived after about 1.3 s at the latest. Judge no earlier line. A line with a new `boot`, or none, counts neither way: go on.
-  - Doses that stops gave count as given, toward the upper limits only, not toward the daily minimum.
+  - Doses that turn with no request open while stops are sent count as given, toward the upper limits only, not toward the daily minimum.
 - **The sync box's reward fiber in the stop port:** its pulses do nothing there. If its light sticks on, the pump locks after 2 s with `why=stop`, though you sent none. Text for that case: "The pump was stopped, but not from here. Look which fiber is in its stop port, and whether its sender is stuck."
 - Our ports have their names printed beside them. The stop fiber wears a sleeve in the lab's magenta (`#C9187B`) with the word STOP at both ends (the owner, 2026-12-26).
 
@@ -565,8 +576,11 @@ These four are real differences in what each project counts or records. The revi
 | **2026-12-26, agreed on paper by wl-xcon, for chair rigs and kiosks, and by wl-xarcade:** what happens when reward and stop fiber are swapped, and no reward before the session's own `HELLO` has counted; a named person may go on without it (8.6) | wl-xcon, wl-xarcade |
 | **2026-12-26, decided by the owner, as wl-xarcade reports:** the kiosk gets a sender for the fourth fiber; when it may stop or unlock is open (8.6) | wl-xcon, wl-xarcade |
 | **2026-12-26, agreed on paper by wl-xcon and wl-xarcade; wl-sync reports that nothing changes there:** both numbers of `rx` go on from 9999 to 1, never back to 0 (4) | wl-xcon, wl-xarcade, wl-sync |
-| **2026-12-26, new, not answered yet:** a `HELLO` in the dark between two stops decides whether they go on; the totals alone end nothing (8.6) | wl-xcon, wl-xarcade |
-| **2026-12-26, new:** pulses within a reward less than 0.15 s apart (8.3); what the kiosk does after its computer slept (8.6) | wl-xcon, wl-xarcade |
+| **2026-12-26, agreed on paper by wl-xcon and wl-xarcade:** a `HELLO` in the dark between two stops decides whether they go on; the totals alone end nothing (8.6) | wl-xcon, wl-xarcade |
+| **2026-12-26, agreed on paper by wl-xcon:** pulses within a reward 70 ms to less than 0.15 s apart (8.3). `unknown` never rises before `why=test`; "ready but dark" goes by the last 3 s of dark; how `force` is written; `up` may stand still after a start with `armed=0`, and only briefly with `armed=1` (told as about 0.6 s; reckoned again since: 0.25 s, or 0.65 s with `clock` run anyway); the CRC-8 stays, and nothing that permits a reward rests on one line; two texts for staff (4.1, 8.4, 8.5) | wl-xcon |
+| **2026-12-26, simulated by wl-xarcade, not measured:** the kiosk's gaps within a reward; a supply test that is due can cut one after a disturbed light (8.2) | wl-xcon, wl-xarcade |
+| **2026-12-26, new, not answered yet:** `moved` also when the shaft stood more than 3 steps off when a dose was to start; no dose starts then (4.3) | wl-xcon, wl-sync, wl-xarcade |
+| **2026-12-26, new:** what the kiosk does after its computer slept (8.6) | wl-xcon, wl-xarcade |
 | **2026-12-26, agreed on paper by wl-xcon:** if the session's `HELLO` didn't count, no stop over the fiber; doses that stops gave count toward the upper limits only (8.6) | wl-xcon |
 | **2026-12-26, agreed on paper by wl-xcon; wl-sync reports that nothing changes there:** the supply test also once after a battery pack was taken off or put on, at most once in 10 minutes; every test that is due waits at most 60 s for its pause of 10 s (8.6) | wl-xcon, wl-sync |
 | **2026-12-25, later the same day, agreed on paper by wl-sync, and by wl-xcon on 2026-12-26:** the word `test` in `why`, in place of `wait`, while the pump tests its supply with `current` run anyway; that test also at once when the supply sags as if shorted (4.3, 8.6). 1 s of dark between two stops (8.6) | wl-xcon, wl-sync |
