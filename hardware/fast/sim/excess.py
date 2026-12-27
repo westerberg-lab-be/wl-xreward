@@ -5,7 +5,7 @@ Three parts, none of them a measurement:
    50 steps for each confirmed dose, over thousands of doses and without ever being cleared.
 2. The rule itself, dose by dose, for hours: at 25 steps a stop with coasting, a new try through ALIGN
    after 5, 10, 20, 40, then 60 s. It never locks. The first step comes back after 100 confirmed doses in
-   a row and 10 minutes without such a stop. `encoder` if the count at the legs says the motor was right.
+   a row and 10 minutes without such a stop. Until then CLEAR ends a wait, but the step stays. `encoder` if the count at the legs says the motor was right.
 3. The own volume count: how much a healthy pump at its limit turns in 60 s.
 Pushed by 3, 1 or 0 steps either way, because in this model a dose that starts about 1.3 to 2.2 steps
 off can lose four steps. That is a missing dose, which leads to ALIGN, and no surplus.
@@ -100,16 +100,20 @@ def healthy():
     return worst, low, legs, refused, doses
 
 
-Result = collections.namedtuple("Result", "found encoder stops worst per_hour total stop stretch minute doses most")
+Result = collections.namedtuple("Result", "found encoder stops worst per_hour total stop stretch minute doses most pauses")
 
 
 def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, legs="good", clear=None,
-         witness=True, states=True, quiet=QUIET, tries=TRIES, on=None, seed=1):
+         witness=True, states=True, quiet=QUIET, tries=TRIES, on=None,
+         press=None, stays=True, own=True, seed=1):
     """Rewards of n doses, `gap` s after each. over: steps too many in each dose. wrong: steps that the
     microcontroller's encoder reads too many in each dose. legs: "good"; "stuck", 25 of 50 steps; "both", the
     surplus comes from both phases switched at once, which the count misses, but the leg states don't.
     on: the fault lasts this many s, then stays away until the first step has come back, and comes again.
-    clear: "all" or "negative" at each rest; witness, states, quiet, tries: planted faults.
+    press: CLEAR for 2 s, every so many s, or "each": right after every stop. The next light is 5 s after it.
+    clear: "all" or "negative" at each rest; witness, states, quiet, tries, stays (CLEAR leaves the step while
+    the mark of the 10 minutes stands), own (all coasting belongs to its stop, not only 15 steps): planted faults.
+    pauses: most steps of these stops in the sum of 10 minutes.
     worst: mL in the worst 60 minutes. stop: most mL from one ALIGN to the next. stretch: most steps above
     what was asked from one rest to the next, coasting included. minute: most doses turned in 60 s."""
     r = np.random.default_rng(seed)
@@ -120,6 +124,7 @@ def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, 
     count = since = step = fitted = stops = encoder = doses = 0
     stop = stretch = minute = 0.
     found, last, until = None, -1e9, on
+    held, pauses, late = press if press and press != "each" else np.inf, 0., collections.deque()
     asked, made, gone = collections.deque(), collections.deque(), []
     while t < hours * 3600:
         while asked and asked[0] <= t - 60:
@@ -139,6 +144,10 @@ def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, 
             t += pace
             doses += 1
             since += 1
+            while held <= t:                                      # CLEAR while the pump is ready
+                if not stays or t - last > quiet:
+                    step = 0
+                held += press
             if on and t > until and step == 0:
                 until = t + on
             # above the open dose: seen at the step itself
@@ -170,8 +179,21 @@ def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, 
             found = t if found is None else found
             fitted, last = 0, t
             encoder += bool(witness and fits and since > 1 and abs(light) <= WITNESS and count <= WITNESS)
-            t += tries[step]
+            if not own and coast > 15:
+                late.append((t, coast))
+                while late[0][0] < t - 600:
+                    late.popleft()
+                pauses = max(pauses, sum(c for _, c in late))
+            ready = t + tries[step]
             step = min(step + 1, len(tries) - 1)
+            if press == "each":
+                held = t
+            while held + 2 <= ready:                              # CLEAR ends the wait; the way to the light takes 5 s
+                ready = min(ready, held + 7)
+                if not stays:
+                    step = 0
+                held += press if press != "each" else np.inf
+            t = ready
             real = read = base = count = 0.                               # ALIGN
             since = 0
             break
@@ -180,7 +202,7 @@ def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, 
     at, much = (np.array(v) for v in zip(*gone))
     total = np.concatenate([[0.], np.cumsum(much)])
     worst = max(total[np.searchsorted(at, at + 3600, "left")] - total[:-1])
-    return Result(found, encoder, stops, worst * ML, extra * ML / (t / 3600), extra * ML, stop * ML, stretch, minute, doses, most)
+    return Result(found, encoder, stops, worst * ML, extra * ML / (t / 3600), extra * ML, stop * ML, stretch, minute, doses, most, pauses)
 
 
 def turned_in_a_minute(limit):
@@ -262,6 +284,23 @@ def main():
     for limit in (306, 330):
         top = max(rule(n, gap, o, coast=15., limit=limit, hours=1.).minute for n, gap in ((1, .01), (15, .1), (137, .5)) for o in np.geomspace(.02, 49, 30))
         want(f"  the same at a limit of {limit}: at most {top:.1f}, {limit + 5} would lock", top < limit + 5)
+    for coast in (18.,):
+        got = [rule(*f, coast=coast, hours=1., seed=i) for i, f in enumerate(faults[::4])]
+        want(f"coasting {coast:.0f}, more than allowed: nothing in the sum of 10 minutes, one stretch at most {max(g.stretch for g in got):.1f}",
+             not any(g.pauses for g in got) and max(g.stretch for g in got) < LOCK)
+    for over in (.1, .5, 1., 3., 10., 25.):
+        share = [100 * rule(n, gap, over).doses / rule(n, gap).doses for n, gap in ((1, .15), (15, 3.), (21, 4.5), (137, 10.))]
+        print(f"  busy sessions, {over} steps too many a dose: {min(share):.1f} to {max(share):.1f} % of the doses come")
+    print("  CLEAR, coasting 15, worst hour of the faults:")
+    hard = [(n, gap, o) for n, gap in ((1, .15), (15, 3.), (137, 10.)) for o in (.2, .4, 1., 5., 25., 49.)]
+    for press, name in ((None, "never"), (1800, "every 30 minutes"), (600, "every 10 minutes"), (300, "every 5 minutes"), (60, "every minute"), ("each", "right after every stop")):
+        new, old = ([rule(*f, coast=15., press=press, stays=stays) for f in hard] for stays in (True, False))
+        a, b = (max(g.worst for g in v) for v in (new, old))
+        text = f"  {name}: {a:.1f} mL; if CLEAR also brought the first step back {b:.1f}; {max(g.minute for g in new):.1f} doses turned in 60 s"
+        if press in (600, 300, 60):
+            want(text + " (planted fault)", b > a)
+        else:
+            print("    " + text.strip())
     print("  It comes and goes, and stays away just until the first step is back; coasting 15:")
     for on in (1., 20., 80., 300., 1800.):
         g = max((rule(n, gap, o, coast=15., on=on) for n, gap in ((1, .15), (15, 3.)) for o in (.2, 1., 5., 49.)), key=lambda g: g.worst)
@@ -291,6 +330,8 @@ def main():
     want(f"only a negative value cleared at each rest: a healthy pump reads up to {g.most:.1f} at a light instead of 2", g.most > 3)
     g = rule(1, 3., 2., legs="both", states=False)
     want(f"the leg states aren't asked: both phases at once is taken for a wrong encoder {g.encoder} times", g.encoder)
+    g = rule(1, .15, 49., coast=18., own=False)
+    want(f"only 15 steps of coasting belong to the stop: 18 give {g.pauses:.0f} steps in the sum of 10 minutes, {LOCK} lock `extra`", g.pauses >= LOCK)
     want("the count at the legs isn't asked: a wrong encoder says `moved`", not rule(21, 4.5, wrong=1., witness=False).encoder)
 
     print("Own volume count, healthy, the sender asks as fast as it can:")
