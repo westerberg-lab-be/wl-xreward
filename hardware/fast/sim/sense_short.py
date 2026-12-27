@@ -28,7 +28,7 @@ def main(plant):
     bad = good if plant else good | {lower: [good[lower][0], "0.0005", good[lower][2]]}
     fine = True
     for name, still, limit, cases in (
-        ("ALIGN, both phases held", True, ALIGN, [(V, T, R, "0", 0) for V in (9.5, 10.5, 14.4, 16.8) for T in (5, 60) for R in (.45, .6)]),
+        ("ALIGN, both phases held", True, ALIGN, [(V, T, R, phase.RUN, 0) for V in (9.5, 10.5, 14.4, 16.8) for T in (5, 60) for R in (.45, .6)]),
         ("movement", False, MOVING, [(V, T, .5, phase.RUN, phi) for V in (10.5, 14.4, 16.8) for T in (5, 60) for phi in (-1.2, -.6, .4)]),
     ):
         healthy, bridged = [], []

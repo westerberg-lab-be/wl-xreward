@@ -45,7 +45,7 @@ What follows from it, in the whole design:
 
 For readers who want the reasons. "9y" is the concept study before this specification.
 
-**Changed on 2026-12-27 by the owner's decisions. It overrides every older entry of this section that says otherwise.** Dropped: the limit per minute with `limit`, `history` and the count behind it; "run anyway" with `RUN`, `fail` and `force`; limits changed from Xcon, with `SET`, `CONFIRM`, `set` and `new`; the word `test`. With them went what served only them: the supply tests at the 2200 µF and at a change of packs, and the count of the motor steps at the legs [K]; its two lines stay on the drawings, unused. PRIME and PURGE stay at 216 quarter turns a press. After a stop because the pump turned too far, the next try always comes after 60 s (5.2). **New:** a second port for the status line (4.3). **After review 21** [K]: two waits instead of five, 5 s and then always 60 s, and before every try after 60 s the FPGA is loaded afresh (4.3, 5.2); PURGE held at switch-on no longer clears a lock; three staff texts and four of their own instead of one for each word (5.4).
+**Changed on 2026-12-27 by the owner's decisions. It overrides every older entry of this section that says otherwise.** Dropped: the limit per minute with `limit`, `history` and the count behind it; "run anyway" with `RUN`, `fail` and `force`; limits changed from Xcon, with `SET`, `CONFIRM`, `set` and `new`; the word `test`. With them went what served only them: the supply tests at the 2200 µF and at a change of packs, and the count of the motor steps at the legs [K]; its two lines stay on the drawings, unused. PRIME and PURGE stay at 216 quarter turns a press. After a stop because the pump turned too far, the next try always comes after 60 s (5.2). **New:** a second port for the status line (4.3). **After review 21** [K]: two waits instead of five, 5 s and then always 60 s, and before every try after 60 s the FPGA is loaded afresh (4.3, 5.2); PURGE held at switch-on no longer clears a lock; three staff texts and four of their own instead of one for each word (5.4). **Then** [K]: `ALIGN` holds the motor at the run current, not at the start current (3.5, 4.2, 5.1).
 
 **Rewritten on 2026-12-24 after the owner's principle.** The tables below this one are history: where they name cut-offs, timers, a latch, straps, a thermal switch or a lock after a failed check, that is gone.
 
@@ -389,6 +389,20 @@ Largest running torque the drive carries; motor constant ×0.79, or ×0.71 for a
 
 The last-but-one row is thin, but it is the worst of everything. With Pumpsil, clockwise and normal squeeze the review expects 0.09-0.13 N·m, so a margin of 1.6 or more [10b]. **3.5 A stays:** a stall is seen and gives no juice, while a pack that cuts out takes the whole box down. The new adapter adds 13 % to the rotor's inertia [C]; the simulation already allowed three times that for adapter and pump rotor.
 
+**`ALIGN` at the run current** [K, 2026-12-27]. Both phases get 2.5 A, not 3.5 A. Every dose already ends that way for 20 ms, so `ALIGN` asks no more of the supply than a dose.
+
+| [S: a model of the rotor; nothing measured] | 3.5 A before | **2.5 A now** |
+|---|---|---|
+| Held within, load 0.05-0.18 N·m, also doubled at the start | 0.24 step | 0.31 step |
+| Hangs between two places, everything nominal, of 1,920 cases | 2 | 1 |
+| The same, hot limiter and weak motor | 4 | 39, all with the load doubled; 15 of them lose the first dose |
+| The same corner, 0.22-0.30 N·m, of 480 cases | 0 | 33 |
+| No movement at all in the worst corner, of 1,920: `encoder`, and a new try | 0 | 60 |
+
+- **A hang costs at most the first dose and a new `ALIGN`, no extra juice.**
+- **The first limit of the start torque below, 0.30 N·m, counts for `ALIGN` too;** the lever test measures it.
+- **What `ALIGN` no longer shows:** a start current that is missing. It shows only as missing doses, `miss`.
+
 **What the lever test changes** (method: `hardware/fast/mech/lever-test.pdf`)
 
 | Highest starting torque, N·m | Setting |
@@ -402,7 +416,7 @@ The last-but-one row is thin, but it is the worst of everything. With Pumpsil, c
 | Highest slow turning torque, N·m | Setting |
 |---|---|
 | up to 0.22 | Keep 2.5 A |
-| 0.22-0.28 | Run at 3.0 A |
+| 0.22-0.28 | Run at 3.0 A; the window of `ALIGN` (5.1) moves with it |
 | above 0.28 | Stop and rethink |
 
 The test doesn't show the torque at 250 rpm; these limits leave about 20 % for it [A].
@@ -473,7 +487,7 @@ Decided by the owner, 2026-12-24: it sounds while juice is pumped, and is for st
 
 **Why only `q250`** [S, `hardware/fast/sim/kiosk_presets.py`]. At 200 rpm the pump rests after 14 doses, not 16, and the kiosk then reports a false stall in every reward of 17 doses or more. With the 50 ms stop, and in long rewards at 200 rpm, pulses 70.8 ms apart come faster than the pump turns: doses pile up and are refused (`q200`: 15 of 255; `q250s50`: 47 of 137). The settings stay in the logic for the bench.
 ### 4.2 States
-`LOADING` (all outputs off) → `DARK` (3.5 s; power-on tests) → `QUIET` (request line low for 1.0 s, still dark) → `ALIGN` (at most 2 steps; both phases held 30 ms at start current and measured; encoder reference taken) → `READY` (light on) ↔ `RUN` ↔ `REST`.
+`LOADING` (all outputs off) → `DARK` (3.5 s; power-on tests) → `QUIET` (request line low for 1.0 s, still dark) → `ALIGN` (at most 2 steps; both phases at the run current from the beginning, held 30 ms and measured (3.5); encoder reference taken) → `READY` (light on) ↔ `RUN` ↔ `REST`.
 
 | Leaves to | When |
 |---|---|
@@ -728,7 +742,7 @@ The owner wants a lock to be cleared by the button at the box "or a switch in xc
 | Own reading of a dose against the FPGA's light | 12 ms (10 ms net + 2) | Warn `count` |
 | Shaft total, without `MANUAL`, against 50 steps × `given`, at each idle | 25 steps too few | Warn `count`. An `unknown` dose sets the comparison afresh |
 | Encoder: no change at all while `ALIGN` moves the shaft | 2 steps | Try again, `encoder`. A blocked shaft looks the same. **An encoder that fails only in motion shows as missing doses,** `miss`, like a jam or a weak pack: new tries and the alert (5.2) |
-| Current of each phase in `ALIGN` | 2.7-4.3 A | **Warn `phase`** [K]. Shows an open limiter from 12 to 14 V up, an open coil, a blown phase fuse. **It doesn't show a sense resistor that is bridged or open:** the reading stays normal (next rows) |
+| Current of each phase in `ALIGN` | 1.9-3.4 A; healthy 2.18-2.86 A are read [S, C] | **Warn `phase`** [K]. Shows an open limiter at every pack voltage (4.2 A at 10.5 V), an open coil, a blown phase fuse. **It doesn't show a sense resistor that is bridged or open:** the reading stays normal (next rows) |
 | Rail current in `ALIGN`, **more than 20 % below** the sum of the phases | mean over 5 ms, three times in a row | **Warn `phase`** [K]. A sense resistor is open, or a reading is wrong. That phase is dead and doses miss |
 | **Rail current more than 20 % above that sum** ("Rail against phases" below) | The same. In a movement: more than 30 % above, mean over 20 ms, three times in a row | Movement ends. Try again, `current` |
 | **Too much current, in a movement or in `ALIGN`** | the reading above 6.0 A in one phase for 0.5 ms, sampled at least every 0.1 ms. The reading lags the current by 0.55 ms (3.2) | Movement ends, the dose is `unknown`. Try again, `current` |
@@ -768,13 +782,13 @@ If the microcontroller itself stops, its hardware watchdog restarts it; both per
 **The check of the "run" lines** [S: `hardware/fast/sim/run_watch.py`; commanded steps only, in a timer interrupt every 1 ms]
 - It never stops a healthy pump: 395 patterns of requests, 56 to 416 ms apart and at random. Nor a stiff one whose doses are confirmed up to 30 ms after their last step. If such doses added up, 20 ms each would stop it after 8 single doses.
 - **If the FPGA steps with nothing asked,** steadily or in short bursts, it ends within 1 ms and the coasting, about 0.02 mL. Before the rule for coming on, bursts of 50 ms and less went on without end, at 26 to 44 mL a minute. If "run" stays on after a dose, it ends after at most 0.07 mL. If a dose doesn't end, after about 0.1 mL too much. These figures are for the time limits alone; with the encoder working its own checks end most of it sooner.
-- **Rail against phases** (new, after the review of sheet 3) [K]. The two sense resistors of a phase are in series, and limiter and amplifier read them together. **With one bridged, for example by solder, twice the current flows and a normal one is read:** up to 7.4 A flow in `ALIGN` and 3.7 A are read [S]. The 6.0 A cut then acts only at about 12 A, and that phase of the motor gets two to four times its heat. Only the rail current shows it.
+- **Rail against phases** (new, after the review of sheet 3) [K]. The two sense resistors of a phase are in series, and limiter and amplifier read them together. **With one bridged, for example by solder, twice the current flows and a normal one is read:** up to 5.7 A flow in `ALIGN` and 2.8 A are read [S]; at the start of a dose up to 7.4 and 3.7 A. The 6.0 A cut then acts only at about 12 A, and that phase of the motor gets two to four times its heat. Only the rail current shows it.
   - **The limit** [S: `hardware/fast/sim/sense_short.py`; errors from the makers' sheets, C]:
 
     | Rail over the sum of the phases | Healthy | Every error at its largest | One resistor bridged | Every error against it |
     |---|---|---|---|---|
-    | `ALIGN`, limit +20 % | 0 to +3 % | +13 % | +41 to +54 % | +30 % |
-    | Movement, limit +30 % | −8 to +3 % | +15 % | +16 to +50 % | +3 % |
+    | `ALIGN`, limit +20 % | +1 to +4 % | +15 % | +47 to +56 % | +36 %; at 7.5 V +30 % |
+    | Movement, limit +30 % | −8 to +3 % | +14 % | +15 to +49 % | +2 % |
 
   - **50 % would miss it in `ALIGN`:** both phases are held, and the healthy one counts in the sum too.
   - **In a movement it isn't always seen.** The next `ALIGN` finds it.
@@ -1192,7 +1206,7 @@ Extra juice beyond what was asked [C].
 | `HEARTBEAT`, `FRAME` or `READY` open, one alone | `logic` or `clock` | none; no juice until the pump is swapped |
 | **`ACCEPTED` open** | The motor turns for a real request, but the microcontroller sees no accepted one. It stops each such movement after about 1 ms, `logic`; **after about one dose in all within 10 minutes: locked, `extra`** (5.1) | none beyond what was asked; **no juice until a person comes, and then the same again** |
 | The microcontroller's 8 MHz clock dead | `clock`; each new try starts it afresh (5.1) | none; **if it stays dead, no juice until the pump is swapped** |
-| Limiter transistor open | At arming, with the motor held: 7.3 A at 16.8 V, `current`. **At 14.4 V 6.1 A, too close to the cut at 6.0 A to promise it:** a reading 3 % low gives only `phase`. At 10.5 V only 4.2 A, which passes and does no harm. While the motor turns the 6.0 A cut can miss it: 5.7 A are read at most | none; coil peaks to 8.8 A, and the phase fuse needn't open soon [S, eighth review] |
+| Limiter transistor open | At arming, with the motor held: 7.3 A at 16.8 V, `current`. **At 14.4 V 6.1 A, too close to the cut at 6.0 A to promise it:** a reading 3 % low gives only `phase`. At 10.5 V only 4.2 A: `phase`. While the motor turns the 6.0 A cut can miss it: 5.7 A are read at most | none; coil peaks to 8.8 A, and the phase fuse needn't open soon [S, eighth review] |
 | Pass transistor shorted, **or its gate held on:** the AND gate's output stuck high, or the small transistors or the resistor that hold the gate off | At arming, and by the leg test after a run (at the latest after 16 doses): `short` | none |
 | **Same, and the microcontroller has failed too** (two faults) | The FPGA stops 0.5 s after the last frame and sets both legs high: no current | none. Its series resistor takes 24 W, but only while doses turn. The 0.5 s don't harm the sense resistors (7.1) |
 | **Same, and the legs stay apart as well,** for example because the FPGA hangs too (three faults) | **The phase fuse:** at most 50 s from about 14.8 V up, at most 10 minutes from about 12.5 V; **below that perhaps never** (7.1) | none. Up to 9.1 A at 16.8 V: 83 W in the 1 Ω, 8.3 W in each sense resistor of 5 W. At 14.4 V 61 W and 6.1 W. At 10.5-12 V 32-42 W and 3.2-4.2 W standing. **The box can get hot enough to be damaged. The sense resistors are not promised to last until the fuse opens:** at 16.8 V their 75 J are used up after about 9 s. If one goes, small parts beside it burn. **A fire can't be excluded** (7.1) |
@@ -1363,7 +1377,7 @@ See `hardware/fast/mech/floorplan.png`. A script checks every part drawn against
 ## 10. Knobs and test points
 Resistors or links: start limit 2.5-5 A; run limit 2.0-3.5 A; series resistor 0-3 Ω; link across the pass transistor; gate pull-up; gate and base resistors; damping network.
 Constants in the firmware: too much current 5-10 A and 0.1-2 ms; low pack 11-13 V; heat 65-80 °C; the waits of 5.2.
-FPGA: section 4.1. **Two pairs change together:** speed and rest count; start current and the firmware's current limit.
+FPGA: section 4.1. **Two pairs change together:** speed and rest count; start current and the firmware's current limit. The run current and the window of `ALIGN` (5.1) too.
 Test points: sense, gate and drain of both phases; four coil ends; motor rail before and after the switch; 9 and 5 V, both 3.3 V; both permissions, both drive lines; encoder; clock; heartbeat; light; request. Current-probe loops in both phases and the pack lead. The spare pins of both chips. The rest after 16 doses stays, although no timer asks for it any more: the leg test needs it, and the peers' light times contain it.
 
 ## 11. Welfare points for the owner
