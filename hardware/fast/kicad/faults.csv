@@ -7,6 +7,7 @@ Each dose turned too far,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_A1_M,
 "Same, and the step count has failed too",RUN_A_M RUN_B_M,STM32G081RBT6@RUN_A_M,
 FPGA switches both phases at the same moment,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_B1_M,
 FPGA turns too far while doses are open,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,
+"The microcontroller reads the shaft too far",ENC_A_M ENC_B_M LEG_A1_M LEG_B1_M,SN74LVC541A@ENC_A_M STM32G081RBT6@LEG_A1_M,the count at the legs is the second witness
 Step count reads wrong,LEG_A1_M LEG_B1_M ENC_A_M,STM32G081RBT6@LEG_A1_M,
 FPGA drives a permission line high,PERM_MOTOR_F PERM_READY_F PM_GATE PR_GATE,R0805_10k@PERM_MOTOR_F BAT54@PERM_MOTOR_F R0805_10k@PERM_READY_F BAT54@PERM_READY_F,33 kohm
 "Microcontroller drives ""run"" or the light high",RUN_A_M RUN_B_M LIGHT_M,R0805_10k@RUN_A_M R0805_10k@RUN_B_M R0805_10k@LIGHT_M,68 kohm

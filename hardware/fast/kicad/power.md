@@ -199,7 +199,7 @@ No false alarm in 200 simulated hours for each row. The pack's fuse isn't counte
 
 **What stays unfound, then:** a short that begins within about 8 s of rest after a test, or after a change of pack that gets no test of its own, or while a contact keeps coming and going, until the next test: up to 10 minutes and the wait above. **After a swap, one pack off and another on 5 to 60 s later, the one test in 10 minutes goes to the first change** [S, notes of `packon`; 3 Ω]:
 
-| | One test in 10 minutes, as decided | Two, asked for only by packs that go |
+| | One test in 10 minutes, as the rule stands | Two, asked for only by packs that go |
 |---|---|---|
 | A short 3 s after the second pack was put on | found after up to 652 s | the same; no second test is asked for |
 | A short 60 s after that, which takes a pack with it | found after up to 553 s | 18 s |
