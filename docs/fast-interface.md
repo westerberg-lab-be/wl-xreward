@@ -147,7 +147,7 @@ Sent on two fibers: to the experiment computer (wl-xcon) and to wl-sync's box. B
 | `retry` | New | Waiting after a missing dose, one cut off by the supply, or a small movement; `warn` says which | By itself, after 5 to 60 s |
 | **`gate`** | Old, **meaning narrowed** | **Only** PRIME or PURGE is being held | By itself, after release; at the latest 30 s after its movement (`button`) |
 | `hot` | New | Heat bracket too hot | By itself, when cool; at the latest after 10 minutes without a movement |
-| `history` | New | After a restart, the minute is used up by doses from before it | By itself, at most about 65 s after the restart, if the request line is quiet for 1 s |
+| `history` | New | After a restart, **or after a person lowered the minute limit** (8.6), the minute is used up by doses from before it | By itself, at most about 65 s after the restart or the change, if the request line is quiet for 1 s |
 | `quiet` | New | The request line isn't low, or never stays low for 1 s | By itself, 1 s after it goes low |
 | `wait` | New | The normal dark time and self-test before arming | By itself, about 5 s |
 | `test` | New | The same dark, because the pump tests its supply while `current` is run anyway (8.6). **No fault** | By itself, about 5 s |
@@ -245,7 +245,7 @@ A person can't announce a dose, so its count may come after the line that shows 
 #### What you record (both rigs)
 - **What the animal got is the difference in `given`** between two lines of the same chain. It stays right when the interval is "unknown" and when a warning came.
 - **Also across a lost result:** as long as `conf`, `boot` and `fboot` are the same, take the difference between the last `base` and the new one.
-- `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short`: "possibly one dose more", as before. **For `moved` also when the shaft only stood too far off and no dose was started.** `overrun`: up to 11 doses more. All toward the upper limits only, never the daily minimum.
+- `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short`: "possibly one dose more", as before. **New (2026-12-27): `encoder` in `warn` with `force=0` too.** **For `moved` also when the shaft only stood too far off and no dose was started.** `overrun`: up to 11 doses more. All toward the upper limits only, never the daily minimum.
 - **An extra and a lost dose in the same interval cancel.** No rule that compares sums can see that. `given` is still right.
 
 #### Limits
@@ -325,7 +325,7 @@ You know only bounds. They are enough.
 - Until the FPGA's first report after a start, `up=0` and the totals are the stored ones.
 - **If the totals freeze, `up` freezes too.** Then no line is proved new, and nothing is booked "not given". After 100 ms the pump stops: `armed=0 why=clock`.
 
-**Possibly one dose more.** If `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short` on any line since the last settled one, the pump may have turned up to one dose more than all totals show. Record "possibly one dose more" with the reward, count it as given against the upper limits, never toward the animal's minimum, and warn. **`moved` belongs here also when the shaft only stood more than 3 steps off and no dose was started.** With `overrun` it is up to 11 doses, about 0.7 mL: an animal at the spout can't be excluded.
+**Possibly one dose more.** If `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short`, **or `warn` named `encoder` with `force=0`** (new, 2026-12-27), on any line since the last settled one, the pump may have turned up to one dose more than all totals show. Record "possibly one dose more" with the reward, count it as given against the upper limits, never toward the animal's minimum, and warn. **`moved` belongs here also when the shaft only stood more than 3 steps off and no dose was started.** With `overrun` it is up to 11 doses, about 0.7 mL: an animal at the spout can't be excluded.
 
 **A gap in `seq` doesn't stop settling:** the totals are absolute. Count gaps as a fault of the link.
 
@@ -516,6 +516,7 @@ Decided by the owner on 2026-12-24. **None of this is described here as existing
 3. You send `CONFIRM` with exactly what `new=` says. `set=` shows the new limits, `new=0`, `conf` is one higher.
 
 - It lapses after 60 s, at a restart, a lock, a failed check, **or as soon as a dose is accepted.** While the pump is locked, failed or pumping, or doses are queued, `SET` and `CONFIRM` do nothing. While it runs anyway they work, except with `memory`.
+- **If you lower the minute limit after a busy minute,** the new one holds at once, but the pump doesn't lock for the doses already given: it can be dark with `why=history` for up to about 65 s.
 - A value above 330, 165 or 260, or below 30, 15 or 50, is refused: `new` stays 0 and the second number of `rx` rises.
 - **At the box somebody can put the standard limits back** (CLEAR held at switch-on), also over a lower limit set for a small animal. You see `set=275,137,216` at once, `warn=lost` and a new `conf`. **You agreed to hold rewards while `set=` isn't what you last put in force:** you tell staff both sets of values, and go on once a named person accepts the pump's values or sends yours again. At the first contact a person confirms the values shown.
 
@@ -547,7 +548,7 @@ Decided by the owner on 2026-12-24. **None of this is described here as existing
 
 ### 9.2 What you record
 - **What the animal got is the rise in `given`** between two lines with `queued=0` and the same `conf`, `boot` and `fboot`. Across a change of one of them the volume is unknown.
-- **Possibly one dose more.** If `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short` on any line since your last recorded volume, the pump may have turned up to one dose more than all totals show. Record that beside the volume. **`moved` belongs here also when the shaft only stood more than 3 steps off and no dose was started.** With `overrun` it is up to 11 doses. Upper limits only, never the daily minimum.
+- **Possibly one dose more.** If `why` or `warn` named `extra`, `moved`, `count`, `clock`, `logic` or `short`, **or `warn` named `encoder` with `force=0`** (new, 2026-12-27), on any line since your last recorded volume, the pump may have turned up to one dose more than all totals show. Record that beside the volume. **`moved` belongs here also when the shaft only stood more than 3 steps off and no dose was started.** With `overrun` it is up to 11 doses. Upper limits only, never the daily minimum.
 - **Without the status line you record the volume as unknown.**
 - The volume in `dose` is nominal, always marked `nom`. The weighed value belongs to wl-xcon.
 - You accepted the status fields and the 512-byte buffer (2026-12-24). You log unknown words and pass them on, so words can be added later.
@@ -595,6 +596,8 @@ These four are real differences in what each project counts or records. The revi
 | **2026-12-26, agreed on paper by wl-xcon, chair rig and kiosk; a proposal, not measured:** the staff text for `moved`, the count by `armed`, the addition from the third time within an hour; it stops nothing (8.5) | wl-xcon |
 | **2026-12-26, new, not answered yet:** the word `overrun`: PRIME or PURGE turned up to 11 doses too far (4.3, 6, 9.2) | wl-xcon, wl-sync |
 | **2026-12-27, new, WAITING FOR THE OWNER'S YES, don't build on it; replaces "25 steps too many within a reward" of 2026-12-26:** the pump adds up what it turned too far since it last found its position, over all rewards. From 25 steps it goes dark, `moved`, and tries again; the turning dose is `unknown`, waiting ones are `cancelled`. From 50 steps in 10 minutes it locks, `extra`. If only its reading of the shaft is wrong: `encoder` in `warn` with its `fail` number, no lock (4.3, 5, 8.5) | wl-xcon, wl-sync |
+| **2026-12-27, new, not answered yet; comes with the surplus rule:** `encoder` in `warn` with `force=0` also means "possibly one dose more": toward the upper limits only, never the daily minimum (6, 9.2). The line can't tell it from two missing doses, so it always counts | wl-xcon, wl-sync |
+| **2026-12-27, new, not answered yet:** a person lowers the minute limit after a busy minute: no lock. The pump refuses by the new limit at once and is dark with `why=history`, at most about 65 s (4.3, 8.6) | wl-xcon, wl-sync |
 | **Agreed on paper by wl-xcon on 2026-12-27; wl-sync has been told and hasn't answered yet:** after a battery pack **went,** the supply test comes at once, in the first 90 ms with nothing turning, nothing waiting and no new request, and no longer after a pause of 10 s. Packs still force at most one test in 10 minutes (8.6) | wl-xcon, wl-sync |
 | **2026-12-26, as wl-xarcade reports:** the kiosk's stop light, its current, its cord, and when it can't be sent (8.6) | wl-xcon, wl-xarcade |
 | **2026-12-26, new:** what the kiosk does after its computer slept (8.6) | wl-xcon, wl-xarcade |

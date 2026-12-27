@@ -101,9 +101,10 @@ def healthy():
 Result = collections.namedtuple("Result", "found lock encoder until_lock per_hour total stops doses most")
 
 
-def rule(n, gap, over=0., wrong=0., hours=4., coast=11., legs="good", clear=None, witness=True, seed=1, pace=.0708):
+def rule(n, gap, over=0., wrong=0., hours=4., coast=11., legs="good", clear=None, witness=True, states=True, seed=1, pace=.0708):
     """Rewards of n doses, `gap` s after each. over: steps too many in each dose. wrong: steps that the
-    microcontroller's encoder reads too many in each dose. clear: "all" or "negative" at each rest (planted)."""
+    microcontroller's encoder reads too many in each dose. legs: "good"; "stuck", 25 of 50 steps; "both", the
+    surplus comes from both phases switched at once, which the count misses, but the leg states don't. clear: "all" or "negative" at each rest (planted)."""
     r = np.random.default_rng(seed)
     t = 0.
     real = extra = read = 0.                   # surplus of the shaft since ALIGN; in all; what the encoder adds
@@ -127,7 +128,8 @@ def rule(n, gap, over=0., wrong=0., hours=4., coast=11., legs="good", clear=None
             extra += turned
             read += wrong
             light = count                                         # the legs at the last light
-            count = real + r.uniform(-1, 5) if legs == "good" else -25. * since
+            count = {"good": real, "stuck": -25. * since, "both": 0.}[legs] + r.uniform(-1, 1)
+            fits = legs != "both" or real == 0. or not states     # count and leg states since ALIGN
             seen = real + read - base + r.uniform(-1, 2)          # reading delay and encoder error
             most = max(most, seen)
             if real + read - base < LIMIT and seen < LIMIT:
@@ -138,7 +140,7 @@ def rule(n, gap, over=0., wrong=0., hours=4., coast=11., legs="good", clear=None
             stops += 1
             found = t if found is None else found
             fitted = 0
-            if witness and since > 1 and abs(light) <= WITNESS and count <= WITNESS:
+            if witness and fits and since > 1 and abs(light) <= WITNESS and count <= WITNESS:
                 encoder += 1
             else:
                 extra += coast
@@ -240,6 +242,10 @@ def main():
     g = rule(21, 4.5, 1., legs="stuck")
     want("the pump turns too far and the count at the legs is stuck: locked", g.lock)
     want("the same, 40 steps too many already in the first dose: locked", rule(21, 4.5, 40., legs="stuck").lock)
+    for n, gap, over in ((1, 3., 2.), (3, 3., 2.), (21, 4.5, 1.), (21, 4.5, 2.), (255, 40., 2.)):
+        g = rule(n, gap, over, legs="both")
+        want(f"both phases at once, {over} steps in each dose, rewards of {n}: locked, "
+             f"{g.until_lock or 0:.2f} mL, not taken for a wrong encoder", g.lock and not g.encoder)
     want("left: an encoder that reads 30 too many in the first dose after ALIGN locks", rule(21, 4.5, wrong=30.).lock)
 
     print("Planted faults, each must show:")
@@ -249,6 +255,10 @@ def main():
              g.total > .5)
     g = rule(1, 3., clear="negative")
     want(f"only a negative value cleared at each rest: a healthy pump reads up to {g.most:.1f} at a light instead of 2", g.most > 3)
+    g = rule(15, 3., 1., clear="all")
+    want(f"cleared at each rest: rewards of 15, 3 s between, give {g.per_hour or 0:.0f} mL an hour, stopped {g.stops} times", not g.lock and g.per_hour > 10)
+    g = rule(1, 3., 2., legs="both", states=False)
+    want(f"the leg states aren't asked: both phases at once is never locked, `encoder` {g.encoder} times", not g.lock and g.encoder)
     want("the count at the legs isn't asked: a wrong encoder locks", rule(21, 4.5, wrong=1., witness=False).lock)
 
     print("Own volume count, healthy, the sender asks as fast as it can:")
