@@ -26,7 +26,7 @@ from check_power import FAST, parse_netlist
 
 SPEC = FAST.parents[1] / "docs/superpowers/specs/2026-12-24-wl-xreward-fast-design.md"
 # supply -> the sheets it may lie on
-SUPPLIES = {"GND": set(range(11)), "VBUS": {1, 2}, "VMOT": {1, 3}, "+9V": {2, 3}, "+5V": {1, 2, 3, 4, 8, 10}, "+5V_PORTS": {2, 6, 7}, "+3V3_FPGA": {2, 5, 7, 8}, "+3V3_MCU": {2, 6, 8, 9, 10}}
+SUPPLIES = {"GND": set(range(11)), "VBUS": {1, 2}, "VMOT": {1, 3}, "+9V": {2, 3}, "+5V": {1, 2, 3, 4, 8, 10}, "+5V_PORTS": {2, 6, 7}, "+5V_STATUS": {2, 7}, "+3V3_FPGA": {2, 5, 7, 8}, "+3V3_MCU": {2, 6, 8, 9, 10}}
 INNER = {"CHASSIS", "PACK_A", "PACK_B", "VPACKS", "VMOT_SW", "VDRV_A", "VDRV_B", "AMP_5V", "ENC_5V", "VREF"}   # supplies inside one sheet
 WIRED_OR = {f"GPASS_{x}": {"MMBT3904", "BSS138"} for x in "AB"}   # limiter and hold transistor both pull the pass transistor's gate down
 # signals no chip or transistor drives: what makes them

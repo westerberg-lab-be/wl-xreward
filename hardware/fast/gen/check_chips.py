@@ -29,7 +29,7 @@ PROGRAMMING = {"TMS", "TCK", "TDI", "TDO", "SCL", "SDA", "SN", "CSSPIN", "DONE",
 LEAK_F = 10e-6                 # A: the FPGA's input without pull inside, all temperatures [V, FPGA-DS-02056 table 3.7]
 LEAK_M = {"BTN_PRIME": 4.5e-6}   # A: PD3 is of type FT_d [V, DS12231 tables 12 and 51]; the others at most 150 nA, taken as 1 uA
 VIH_M = .7 * 3.4               # V: the microcontroller's high, with its own 3.3 V at the top
-TIGHT = ("V5P_SENSE", "V5_SENSE", "V5_ADJ", "V5P_ADJ")   # every resistor at these nets must be 0.1 %, 25 ppm/K: regulators and readings of both 5 V
+TIGHT = ("V5P_SENSE", "V5_SENSE", "V5_ADJ", "V5P_ADJ", "V5S_ADJ")   # every resistor at these nets must be 0.1 %, 25 ppm/K: regulators and readings of both 5 V
 AWAY = {"TEMP"}   # its divider's lower half is the sensor, outside the board: check_ports.py
 
 

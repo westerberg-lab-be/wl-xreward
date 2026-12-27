@@ -10,8 +10,9 @@ HIGH=[('CP_Radial_D16',27),('CP_Radial_D10',20),('Fuseholder',20),('TO-220',18.5
 SAY={'TC4427ACOA713':'gate driver TC4427A','RC2512FK-7W33RL':'damping 33R','WSR5R1000FEA':'sense','IRF4905PBF':'high-side bridge','35ZLH2200MEFC16X25':'2200 uF','35ZLH470MEFC10X16':'470 uF','TPS7A4501KTTR':'5 V regulator','TPS7A4533DCQR':'3.3 V','TPS7A4901DGNR':'9 V regulator','SN74HCT08DR':'AND gates','LCMXO2-1200HC-4TG100C':'FPGA','SN74LVC541ADBR':'buffer 5 V to 3.3 V','PRPC008SAAN-RC':'programming','PRPC005SAAN-RC':'programming','STM32G081RBT6':'microcontroller','FM25CL64B-G':'FRAM','3557-2':'phase fuse','SN74AHCT14DR':'encoder filter','B4P-VH':'motor','B5B-PH-K-S':'encoder','B2B-XH-A':'float','B8B-PHDSS':'temperature sensor','PRPC002SAAN-RC':'link of the fourth receiver'}
 # group -> where it may go: rectangles in mm
 AT={'sense A':[(26,14.5,56,24)],'sense B':[(90,14.5,120,24)],'series resistors':[(2,38,38,51)],'phase fuses':[(30,50,72,72)],'drive A':[(9,14.5,72,37.5),(40,38,72,50)],'drive B':[(74,14.5,134,49)],
-'5 V chips':[(40,76,62,89)],'5 V ports':[(114,81,134,95)],
-'power':[(136,14.5,173,78),(108,51,134,79),(74,96.3,107.4,108),(2,72,28,89),(30,68,72,75)],'both must agree':[(2,51,28,71)],'FPGA':[(74,51,106,96),(108,80,140,96)],'microcontroller':[(142,80,173,107.5),(108,98,140,107),(30,51,72,89)],'sound':[(108,115.5,173,127.5)],'panel':[(2,90,72,122)],'fiber':[(74,108.5,173,114.5),(77,115,104,137)]}
+'5 V chips':[(54,76,72,89)],'5 V ports':[(114,81,134,95)],'5 V status':[(16,69,36,82)],
+'power':[(136,14.5,173,78),(108,51,134,79),(74,96.3,107.4,108),(2,72,28,89),(30,68,72,75)],'both must agree':[(2,51,28,71)],'FPGA':[(74,51,106,96),(108,80,140,96)],'microcontroller':[(142,80,173,107.5),(108,98,140,107),(30,51,72,89)],'sound':[(108,115.5,173,127.5)],'panel':[(2,90,72,122)],'fiber':[(74,108.5,173,114.5),(77,115,104,137)],'status 2':[(20,115,56,127)]}
+STATUS2={'R710','R711','R712','Q705','C707'}   # the second status transmitter's parts (kicad/7-fibers.kicad_sch)
 def real(POWER):
     """group -> (parts, rectangles), from the parts list of the netlist (kicad/bom.csv); and what the mechanics fix."""
     G={g:([],r) for g,r in AT.items()};fixed={};used=set()
@@ -21,9 +22,10 @@ def real(POWER):
             n=int(''.join(c for c in ref if c.isdigit()));m=SAY.get(o,'')
             if o in('IXTH75N10L2','IRLZ44NPBF') or 'HFBR' in fp or n<100 or o=='B5B-XH-A' or ref==POWER:fixed.setdefault(o,[]).append((ref,fp));continue
             g='sound' if n>=950 else 'panel' if n>=800 or o=='B4P-VH' else {1:'power',2:'power',4:'both must agree',5:'FPGA',6:'microcontroller',7:'fiber'}.get(n//100) or ('drive A' if n<350 else 'drive B')
+            if ref in STATUS2:g='status 2'   # beside its port, away from the other four
             if n//100==3:g={'sense':'sense A' if n<350 else 'sense B','phase fuse':'phase fuses'}.get(m,g)
             if 'TerminalBlock' in fp:g,m=('power','packs') if n<200 else ('series resistors','series resistor')
-            if o=='TPS7A4501KTTR':g='5 V ports' if '5 V chips' in used else '5 V chips';used.add(g)   # far apart, each with its own copper
+            if o=='TPS7A4501KTTR':g=next(x for x in('5 V chips','5 V ports','5 V status') if x not in used);used.add(g)   # far apart, each with its own copper
             if o.startswith('SQM120'):m='battery, main or supply switch'
             if o=='B4B-XH-A':m='buttons'
             if o=='B3B-XH-A':m='PURGE that stays in'
@@ -79,9 +81,9 @@ def main(gap=.5,row=1.0,out='trial.kicad_pcb'):
     # fixed by the mechanics (board zero = box X 52, Y 100.6)
     for x,(r,f) in zip((38,162),fix['IXTH75N10L2']):put(f,x,4.2,0,45,'bracket','pass transistor',r)
     for x,(r,f) in zip((63.35,83.35,117.35,137.35),fix['IRLZ44NPBF']):put(f,x,3.6,0,40,'bracket','low-side bridge',r)
-    ports=[r for o in('HFBR-2412TZ','HFBR-1414TZ') for r,_ in fix[o]];assert len(ports)==4
-    for x,t in((90.05,'fourth, from Xcon'),(112.05,'status'),(134.05,'witness'),(156.05,'reward')):
-        fp=load(HF);n+=1;fp.SetReference(ports.pop(0) if t in('fourth, from Xcon','reward') else ports.pop());fp.SetValue(t);bd.Add(fp);fp.SetOrientationDegrees(270);fp.SetPosition(V(F(x),F(132.7)));pl.append(('port',HF,court(fp),13,t,len(fp.Pads())))
+    ports=[r for o in('HFBR-2412TZ','HFBR-1414TZ') for r,_ in fix[o]];assert len(ports)==5;ports=dict(zip(('reward','fourth, from Xcon','witness','status 1','status 2'),ports))
+    for x,t in((42.05,'status 2'),(90.05,'fourth, from Xcon'),(112.05,'status 1'),(134.05,'witness'),(156.05,'reward')):
+        fp=load(HF);n+=1;fp.SetReference(ports[t]);fp.SetValue(t);bd.Add(fp);fp.SetOrientationDegrees(270);fp.SetPosition(V(F(x),F(132.7)));pl.append(('port',HF,court(fp),13,t,len(fp.Pads())))
     for x,y in((5,12),(170,12.5),(170,133.2),(54,133),(106,49.5-.2)):put('MountingHole/MountingHole_3.2mm_M3',x,y,0,3,'hole','M3')
     put('MountingHole/MountingHole_3.2mm_M3_Pad',5,133,0,3,'hole','M3, box')
     for o,y in(('CHV1206-FX-1004ELF',126.6),('C1206C103KDRACTU',123.9)):put(fix[o][0][1],5,y,0,1.4,'hole','',fix[o][0][0])   # 1 Mohm and 10 nF to the box, at the hole with the pad
@@ -162,13 +164,15 @@ def main(gap=.5,row=1.0,out='trial.kicad_pcb'):
     if len(pl)!=want or len({f.GetReference() for f in bd.GetFootprints()})!=want:bad.append(('parts',len(pl),'the netlist has',want))
     if 'plant' in sys.argv:   # one resistor pushed onto its neighbour: KiCad must see it
         a,b=[f for f in bd.GetFootprints() if 'R_0805' in str(f.GetFPID().GetLibItemName())][:2];a.SetPosition(b.GetPosition()+V(F(.6),0))
-    warm=[c for _,_,c,_,m,_ in pl if m=='5 V regulator'];mid=[((c[0]+c[2])/2,(c[1]+c[3])/2) for c in warm];cu=[0]*len(warm)
+    warm=[c for _,_,c,_,m,_ in pl if m=='5 V regulator'];mid=[((c[0]+c[2])/2,(c[1]+c[3])/2) for c in warm];cu=[0]*len(warm);under=[0]*len(warm)
+    pins=[(q.GetPosition().x/1e6,q.GetPosition().y/1e6,max(q.GetSize().x,q.GetSize().y)/2e6+.5) for f in bd.GetFootprints() for q in f.Pads() if q.GetAttribute()!=pcbnew.PAD_ATTRIB_SMD]   # below, copper runs under a part with leads, but not at its pins
     for i in range(175):   # the tab is ground: ground copper on top between the parts, nearer to this regulator than to the other
         for j in range(138):
             p=(i+.5,j+.5);q=[math.dist(p,m) for m in mid];k=q.index(min(q))
             if q[k]<=30 and not any(c[0]<p[0]<c[2] and c[1]<p[1]<c[3] for _,_,c,_,_,_ in pl):cu[k]+=.01
-    print('free copper on top within 30 mm of each 5 V regulator, cm2:',[round(v,1) for v in cu],'apart, mm:',round(math.dist(*mid)))
-    if min(cu)<10:bad.append(('copper for a 5 V regulator',cu))
+            if q[k]<=35 and not(60<p[0]<76 and p[1]>129) and not any(math.hypot(p[0]-x,p[1]-y)<a for x,y,a in pins):under[k]+=.01
+    print('below, within 35 mm, clear of pins and holes, cm2:',[round(v,1) for v in under]);print('free copper on top within 30 mm of each 5 V regulator, cm2:',[round(v,1) for v in cu],'apart, mm:',[round(math.dist(a,b)) for i,a in enumerate(mid) for b in mid[i+1:]])
+    if min(cu)<10 or min(under)<25:bad.append(('copper for a 5 V regulator',cu,under))
     path=os.path.join(tempfile.mkdtemp(prefix='wlx_'),out);bd.Save(path);bad+=drc(path);pads=sum(p[5] for p in pl);cy=sum((c[2]-c[0]+.5)*(min(c[3],138)-max(c[1],0)+.5) for _,_,c,_,_,_ in pl)
     print(f"footprints {len(pl)}, pads {pads}, courtyards with 0.25 mm: {cy:.0f} mm2 = {cy/24030:.0%} of 24030; pads per cm2 {pads/240.3:.1f}")
     print("not placed:",miss);print("clashes:",len(bad),bad[:8]);print({g:round(a) for g,a in A.items()})

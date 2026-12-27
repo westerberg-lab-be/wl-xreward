@@ -57,7 +57,7 @@ The FPGA's request input open or dead,REQ_F REQ_M ACCEPTED,LCMXO2-1200HC@REQ_F R
 "The reward receiver dead, or its transistor",REQ_RX REQ,HFBR-2412TZ@REQ_RX BSS138@REQ_RX,not seen by the pump
 "One of the two pull-ups at the request line, or at PRIME",REQ BTN_PRIME,R0805_10k@REQ R0805_10k@BTN_PRIME,not seen; R701 or R702 / R808 or R809; check_ports.py wants two at each
 Both at the request line open,REQ,R0805_10k@REQ,R701 and R702: only the sender's comparison
-The chips' 5 V missing,LIGHT_GATE STATUS_GATE,R0805_10k@LIGHT_GATE R0805_10k@STATUS_GATE AO3400A@LIGHT_GATE,
+The chips' 5 V missing,LIGHT_GATE STATUS_GATE STATUS2_GATE,R0805_10k@LIGHT_GATE R0805_10k@STATUS_GATE R0805_10k@STATUS2_GATE AO3400A@LIGHT_GATE,
 A power switch half on,SLOPE_SW SLOPE_MAIN VBUS_SENSE VMOT_SENSE VPACK_A,C0603_100n_50V@SLOPE_SW C0603_100n_50V@SLOPE_MAIN,
 One of these two capacitors shorted,SLOPE_SW SLOPE_MAIN,C0603_100n_50V@SLOPE_SW C0603_100n_50V@SLOPE_MAIN,not seen
 The chips' 5 V regulator passes,V5_SENSE,TPS7A4501@+5V R0805_10k@V5_ADJ,
@@ -81,7 +81,7 @@ Supply comes and goes,VBUS_SENSE,C_2200u_35V@VBUS,
 Number line broken or stuck,NUMBER_F,LCMXO2-1200HC@NUMBER_F,
 Writing to the memory hangs,MEM_CS MEM_SCK MEM_MISO MEM_MOSI,FM25CL64B@MEM_CS,
 "Wrong number, at a power cut",VBUS_SENSE MEM_CS,FM25CL64B@MEM_CS,firmware
-"A wrong limit, entered",STATUS_TX,HFBR-1414TZ@STATUS_A,the line shows it
+"A wrong limit, entered",STATUS_TX,HFBR-1414TZ@STATUS_A HFBR-1414TZ@STATUS2_A,both status lines show it
 Sender never pauses,REQ_F,LCMXO2-1200HC@REQ_F,
 Fourth fiber (4.3.1) broken,FOURTH_F FOURTH_M,HFBR-2412TZ@FOURTH_RX,
 "Same, flickering or stuck at light",FOURTH_F FOURTH_M,HFBR-2412TZ@FOURTH_RX PRPC002SAAN-RC@FOURTH_RX,staff can pull the link
@@ -92,7 +92,7 @@ FPGA restarts alone,HEARTBEAT,STM32G081RBT6@HEARTBEAT,
 Power or FPGA fails between shaft and counter,VBUS_SENSE HEARTBEAT,C_2200u_35V@VBUS,
 Light output stuck on,LIGHT_OUT PERM_READY,SN74HCT08@LIGHT_OUT AO3400A@LIGHT_GATE,a shorted transistor stays on
 Light path broken,LIGHT_OUT LIGHT_GATE LIGHT_K LIGHT_A,HFBR-1414TZ@LIGHT_A R2512_33R@LIGHT_A,the pump doesn't see it
-Status path broken alone,STATUS_TX STATUS_GATE STATUS_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE,
+Status path broken alone,STATUS_TX STATUS_GATE STATUS_K STATUS2_GATE STATUS2_K +5V_STATUS,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE HFBR-1414TZ@STATUS2_A AO3400A@STATUS2_GATE TPS7A4501@+5V_STATUS,"one branch broken: the other line goes on. +5V_STATUS missing: both status lines go silent, the watcher is blind, the pump goes on; no chip reads that rail"
 False light on the fiber,,,outside the board
 Pulse seen twice,,,outside the board
 "Request line stuck at ""request""",REQ_RX REQ REQ_F,HFBR-2412TZ@REQ_RX BSS138@REQ LCMXO2-1200HC@REQ_F,

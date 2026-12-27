@@ -39,13 +39,13 @@ ngspice, from KiCad's own netlist. The models are our own fits to the makers' sh
 | Pack pulled under 8 A, and put back | 3.3 V stays at 3.30, 5 V at 4.95 V; 2200 µF at least 10.4 V | 3.1 V, 4.7 V |
 | Fuller pack put back (4 to 6 V higher) | 43 to 55 A for a moment | 330 A, one pulse |
 | Pack shorted at its plate | 27 A back through its transistor; 3.3 V stays | 330 A |
-| Pack shorted on the board, at the terminal | **320 to 340 A for a few µs: the pack's transistor may be destroyed.** No promise; all supplies stay up | 330 A |
+| Pack shorted on the board, at the terminal | **320 to 360 A for a few µs: the pack's transistor may be destroyed.** No promise; all supplies stay up | 330 A |
 | Pack the wrong way round | −2.6 V at the LTC4414. **Then check the clamp D101 or D102 as well as the fuse:** the fuse needs typically 115 A²s [V], the clamp bears about 166 A²s [C] | −14 V |
-| 5 V of the fiber ports shorted | All others stay | |
+| 5 V of the ports or of the status lights shorted | All others stay; 0.68 A at 14.4 V, the regulator's own limit, then its thermal limit | |
 | One regulator taken out | The others stay. Without 5 V both 3.3 V go too | |
 | 3.3 V above 5 V while all falls | 0.04 V; 3.3 V if 5 V is shorted | 20 V |
 
-`power.py plant` plants 43 faults, at least one per closing test. Each makes its test fail.
+`power.py plant` plants 49 faults, at least one per closing test. Each makes its test fail.
 
 **Rail fall: the limit of 600 ms is right, 500 would be too short.** 1 kΩ and 470 µF give 325 ms, whatever the voltage. On top: capacitor +20 % when new and up to +25 % over its life [V], +5 % when warm [A], four ceramics on sheets 3a and 3b +1.4 %, bleeder +2 %, converter 2.4 %, the chip's internal clock 1.75 %. All at once 552 ms. What the limit has to find, a shorted supply switch or an open bleeder, takes seconds or never falls: 600 finds it as surely as 400.
 
@@ -222,23 +222,24 @@ Three kinds of pack, rewards of 4 s and PRIME. **It rests on two things nobody h
 
 **For the firmware, from readings that exist already:** under load, more than about 1 V between the higher pack and VBUS_SENSE, or between VBUS_SENSE and VMOT_SENSE, means a switch that is half on and heats: the warning `switch` (specification, 5.1). Healthy it is below 0.1 V at 6 A.
 
-**The TPS7A45 gives less current at a high voltage across it:** typically 1.9 A up to 7.5 V, 0.7 A at 14 V, 0.4 A at 19 V at 125 °C (its figure 20). It is in the model; all starts and gaps pass with it.
+**The TPS7A45 gives less current at a high voltage across it:** typically 1.9 A up to 7.5 V, 0.7 A at 14 V, 0.4 A at 19 V at 125 °C (its figure 20). **Corrected 2026-12-27:** this text said that the model had it and that all starts and gaps pass with it. That was untrue when written: ngspice read one term of the model otherwise than meant, and the limit stood at 1.0 A, whatever the voltage. Now it follows the sheet, and all starts, gaps and shorts of the small rails pass. `power.py models` tests every limit of every model alone against its sheet; the old mistake is one of its planted faults.
 
-**Shorted is not the same as missing.** A short on **one** 3.3 V pulls 5 V down to about 2 V, and the other 3.3 V with it: both chips go off, the motor stands. For the bench test "each 3.3 V taken away" open the rail, don't short it.
+**Shorted is not the same as missing.** A short on **one** 3.3 V pulls 5 V down to 1.9 V within 0.1 ms, and the other 3.3 V with it, below 3.0 V after 0.3 to 0.4 ms: both chips go off, the motor stands. 5 V goes first, so the AND gates are dead before the second chip is. For the bench test "each 3.3 V taken away" open the rail, don't short it.
 
-**The only pack taken off and put back with the button on:**
+**Can a rail hang in the limit?** Not with our loads [S]: after a short is taken away at 16.8 V, with the limit 20 % low, a rail comes back with up to 0.38 A of load and hangs at 0.5 V with 0.45 A. The most any 5 V rail carries is 0.17 A.
+
+**The only pack taken off and put back with the button on.** With all three lights on without a break, the worst case, since 2026-12-27. With two lights at 60 mA the 3.3 V held for 119 ms; normal use lies between.
 | Off for | 2200 µF | Surge | 3.3 V |
 |---|---|---|---|
-| 50 ms | 11.0 V | 49 A | stays |
-| 100 ms | 5.2 V | 102 A | stays |
-| 120 to 145 ms | about 4 to 2 V | | dips, not to 0 |
-| 150 ms and more | under 2 V | 3 A | 0 V, a clean start |
+| 50 ms | 7.9 V | 78 A | stays |
+| 78 to 98 ms | about 4 to 2 V | | dips, not to 0 |
+| 100 ms and more | under 2 V | 3 A | 0 V, a clean start |
 
-**In between, 3.3 V sags without reaching 0:** gaps of 119 to 145 ms from a full pack, 65 to 90 ms from one at 10.5 V [S], with the capacitors of all sheets. The three 10 µF added beside the FPGA made this window 25 ms long instead of 21. The FPGA then doesn't get the 200 µs at 0 V its sheet asks for. Looked at and not drawn:
+**In between, 3.3 V sags without reaching 0:** gaps of 78 to 98 ms from a full pack, 43 to 62 ms from one at 10.5 V [S], with the capacitors of all sheets and every light on. With less load the window comes later: 119 to 145 and 65 to 90 ms. The FPGA then doesn't get the 200 µs at 0 V its sheet asks for. Looked at and not drawn:
 | Cure | Result |
 |---|---|
-| 100 Ω from 3.3 V to ground | Window 20 instead of 25 ms; bridges 106 instead of 119 ms; 0.11 W |
-| 100 Ω from the 2200 µF to ground | Window 23 ms; bridges only 87 ms; 2.8 W for good |
+| 100 Ω from 3.3 V to ground | Window 16 instead of 20 ms; bridges 72 instead of 78 ms; 0.11 W |
+| 100 Ω from the 2200 µF to ground | Window 19 ms; bridges only 63 ms; 2.8 W for good |
 | The 5 V regulator's enable on a divider | It switches on at up to 2.0 V and off anywhere from 0.25 to 0.75 V [V]. Set to be on for certain at 8.5 V, it goes off at 1.1 to 3.2 V: later than 3.3 V fails |
 | A voltage detector on that enable | 3.3 V then falls in about 2 ms: the window shrinks and stays. One more part that can keep the pump off |
 
@@ -248,37 +249,50 @@ So the start covers it: **after every start of its own the microcontroller pulls
 ## 60 µF at the FPGA's 3.3 V
 [S], with 80 % of the capacitors' value.
 - **Stable:** the regulator asks for at least 10 µF with 3 Ω or less; more is allowed, and bypass capacitors at the chips count too [V, TPS7A45, 9.1.1].
-- **Starting current:** at most 0.5 A into the capacitors instead of 0.33; the regulator gives 1.5 A. The rail rises without a dip, 127 µs per volt at its steepest.
+- **Starting current:** at most 0.5 A into the capacitors instead of 0.33; the 5 V regulator ahead of it gives about 0.9 A with 12 V across it, 0.14 A of which others draw. The rail rises without a dip, 127 µs per volt at its steepest.
 - **When the supply goes, the FPGA's 3.3 V now falls later than the microcontroller's.** That is the right way round: the permissions go first.
 
 ## Load on the small rails
 | On 5 V | Largest, mA |
 |---|---|
-| **Ports:** two lights, HFBR-1414 | 120 [A: 60 each; sheet 7 sets it] |
+| **Ports:** ready light, HFBR-1414 | 86 [C, sheet 7] |
+| **Status:** two lights, HFBR-1414, both lit without a break | 171 [C, sheet 7] |
 | **Ports:** two receivers | 16 [V] |
 | Encoder | 16 [V] |
 | 5 V logic with 3.3 V at its inputs | about 15 [C] |
 | Sounder's amplifier, small amplifiers | about 6 [A] |
 | FPGA, its clock and buffer | about 27 [A] |
 | Microcontroller, its clock, memory, buffer | about 27 [A] |
-| **Sum** | **about 230; typical 150** |
+| **Sum** | **about 370 with every light on; in use far less, the status lights are lit in their 0 bits only** |
 
 9 V: about 10 mA, 0.08 W.
 
-### Heat of the 5 V regulators: two of them
+### Heat of the 5 V regulators: three of them
 Target: the largest load plus 25 %, 16.8 V, 60 °C in the box, junction at most 125 °C, both lights on together. Worst output of 4.80 V; 10 mA for the regulator itself, the sheet's figure at 500 mA. Thermal resistance from the sheet's Table 4: still air, 1 oz copper, 2500 mm² on the back; on top 125 / 1000 / 2500 mm² give 33 / 25 / 23 K/W [V].
 
 | | Load + 25 % | Heat | 125 mm² | 1000 mm² | 2500 mm² |
 |---|---|---|---|---|---|
 | (a) one regulator, more copper | 288 mA | 3.6 W | 180 °C | 151 °C | **143 °C** |
 | (b) chips, logic, encoder | 114 mA | 1.5 W | 111 °C | **99 °C** | 95 °C |
-| (b) the four fiber ports | 170 mA | 2.2 W | 133 °C | **115 °C** | 111 °C |
+| (b) the first plan: four fiber ports together | 170 mA | 2.2 W | 133 °C | 115 °C | 111 °C |
 
-**(a) can't do it even with the largest copper in the sheet. (b) is drawn:** +5V for the chips and all else, +5V_PORTS for the ports alone. **For the layout: each gets at least 1000 mm² on top and its own 2500 mm² below, and they stand apart;** shared copper would heat both. A port that shorts its 5 V no longer takes the chips down: they stay at 3.30 V [S].
+**As drawn since 2026-12-27, everything at its worst, nothing added** [C, `../gen/check_ports.py`]:
 
-- **Sheet 7 shows both** ([`ports.md`](ports.md)): with +5V gone and +5V_PORTS there, light and status stay dark; the transmitters' transistors bear 5 V at the gate with +5V_PORTS missing.
-- **The load of the four ports, as drawn:** at most 192 mA, both lights steadily on and every part at its worst. That is 2.4 W and about 120 °C with 1000 mm² [C]: inside 125 °C, but without 25 % to spare. In use the status line is lit only in its 0 bits.
-- **Its reading: `V5P_SENSE`, PA4 of the microcontroller,** behind 47 and 2.2 kΩ, both 0.1 % (sheet 6, [`chips.md`](chips.md)). Without +5V_PORTS the light and the status line are dark, which the other side sees; the receivers read "no request, no stop"; the pump keeps `ports` for later.
+| | Load | Heat | 1000 mm² |
+|---|---|---|---|
+| `+5V_PORTS`: ready light, both receivers | 102 mA | 1.3 W | **94 °C** |
+| `+5V_STATUS`: both status lights stuck on | 171 mA | 2.2 W | **114 °C** |
+| All five ports on one regulator | 273 mA | 3.4 W | 145 °C |
+
+**(a) can't do it even with the largest copper in the sheet. Three are drawn:** `+5V` for the chips and all else, `+5V_PORTS` for the ready light and both receivers, `+5V_STATUS` for the two status lights.
+- **Why a third (2026-12-27):** with the second status line one regulator for all ports would reach 145 °C if both lines stick on. 12 Ω ahead of it would cool it, but with the rail shorted they would take 15 to 18 W, and the regulator's thermal limit would no longer step in. The third one also keeps a fault at a status light away from the receivers' 5 V.
+- **Not from 9 V:** that regulator limits at 220 mA at the least [V], and a shorted status rail would pull down the gates' supply.
+- **Nothing reads `+5V_STATUS`.** If it is missing, both status lines go silent, the watcher is blind, and the pump goes on.
+
+**Condition for the layout: each of the three gets at least 1000 mm² on top and 2500 mm² below of its own, and they stand apart;** shared copper would heat both. **For `+5V_STATUS` it is narrow:** the placement trial finds 12.1 cm² on top and 25.9 cm² below, before any track. With 20 cm² below it would reach about 125 °C with both lights stuck on: no figure in the sheet, reckoned with 1 K/W more for each cm² less, as on the top side [A].
+
+- **Sheet 7 shows the states** ([`ports.md`](ports.md)): with +5V gone and the ports' 5 V there, light and status stay dark; the transmitters' transistors bear 5 V at the gate with their own supply missing.
+- **Its reading: `V5P_SENSE`, PA4 of the microcontroller,** behind 47 and 2.2 kΩ, both 0.1 % (sheet 6, [`chips.md`](chips.md)). Without +5V_PORTS the light is dark, which the other side sees; the status lines go on; the receivers read "no request, no stop"; the pump keeps `ports` for later.
 
 ## One regulator passing its input on
 **5 V of the chips at up to 16.8 V** (+5V_PORTS the same way destroys only the ports; a receiver destroyed like that can put its voltage on the reward input of both chips, so sheet 7 has a transistor as clamp there, [`ports.md`](ports.md))
@@ -335,9 +349,9 @@ Transistors, diodes and circuits. All capacitors and resistors are in `../gen/ch
 | U103 | INA180A2, inputs, VMOT_SW | 16.8 | 26 (abs. max) |
 | U103 | INA180A2, supply, +5V | 5.13 | 5.5 (in use; 6 abs. max) |
 | D201 | BAT54, reverse, VBUS | 16.8 | 30 (reverse voltage) |
-| U201, U202 | TPS7A4501, input, VBUS | 16.8 | 20 (abs. max) |
-| U201, U202 | TPS7A4501, input to output, VBUS | 16.8 | 20 (abs. max) |
-| U201, U202 | TPS7A4501, ~SHDN, VBUS | 16.8 | 20 (abs. max) |
+| U201, U202, U206 | TPS7A4501, input, VBUS | 16.8 | 20 (abs. max) |
+| U201, U202, U206 | TPS7A4501, input to output, VBUS | 16.8 | 20 (abs. max) |
+| U201, U202, U206 | TPS7A4501, ~SHDN, VBUS | 16.8 | 20 (abs. max) |
 | U203 | TPS7A4901, input, VBUS | 16.8 | 35 (in use; 36 abs. max) |
 | U203 | TPS7A4901, EN, VBUS | 16.8 | 35 (in use) |
 | U203 | TPS7A4901, output, +9V | 9.5 | 33 (abs. max) |

@@ -17,7 +17,8 @@ from check_agree import line, solve
 from check_chips import LEAK_M
 from check_power import FAST, number, read
 
-F, M, P = "+3V3_FPGA", "+3V3_MCU", "+5V_PORTS"
+F, M, P, S = "+3V3_FPGA", "+3V3_MCU", "+5V_PORTS", "+5V_STATUS"
+SENDERS = {"LIGHT": ("LIGHT_OUT", 4.4, P), "STATUS": ("STATUS_TX", 3.05, S), "STATUS2": ("STATUS_TX", 3.05, S)}   # signal, V it reaches at the least, rail
 R33, R5 = (3.1, 3.4), (4.80, 5.13)   # V: both rails, worst; as in check_power.py and power.md
 LOST = 16.8                          # V: a 5 V regulator that passes the pack on
 VTH = (.85 * .94, 1.5 * 1.04)        # BSS138, V at 1 mA, hot and cold [V]
@@ -44,9 +45,9 @@ def expected():
     for a in ("REQ", "FOURTH"):
         e += [f"U HFBR-2412TZ 1>NC 2>{P} 3>GND 4>NC 5>NC 6>{a}_RX 7>GND 8>NC"]
     e += ["J PRPC002SAAN-RC 1>FOURTH_RX 2>FOURTH_LINK"]
-    for sig, a in (("LIGHT_OUT", "LIGHT"), ("STATUS_TX", "STATUS")):
-        e += [f"R 1k {sig} {a}_GATE", f"R 10k {a}_GATE GND", f"Q AO3400A 1>{a}_GATE 2>GND 3>{a}_K", f"U HFBR-1414TZ 1>NC 2>{a}_A 3>{a}_K 4>NC 5>NC 6>{a}_A 7>{a}_A 8>NC", f"R 43 {P} {a}_A"]
-    e += [f"C 100n {P} GND"] * 4 + [f"C 10u {P} GND"] * 2 + [f"TP TestPoint_5000 1>{n}" for n in ("REQ", "FOURTH", "LIGHT_OUT", "STATUS_TX")]
+    for a, (sig, _, rail) in SENDERS.items():
+        e += [f"R 1k {sig} {a}_GATE", f"R 10k {a}_GATE GND", f"Q AO3400A 1>{a}_GATE 2>GND 3>{a}_K", f"U HFBR-1414TZ 1>NC 2>{a}_A 3>{a}_K 4>NC 5>NC 6>{a}_A 7>{a}_A 8>NC", f"R 43 {rail} {a}_A", f"C 100n {rail} GND"]
+    e += [f"C 100n {P} GND"] * 2 + [f"C 10u {r} GND" for r in (P, P, S, S)] + [f"TP TestPoint_5000 1>{n}" for n in ("REQ", "FOURTH", "LIGHT_OUT", "STATUS_TX")]
     for s, (d, v) in FETS.items():
         e += [f"Q BSS138 1>{v} 2>{s} 3>{d}", ] + [f"R {r} {v} {s}" for r in PULL.get(s, ["1k"])] + ([f"R 100 {s}_W {s}_D"] if d.endswith("_D") else [])
     e += ["C 1u +5V GND", "U MIC2091-1 1>+5V 2>GND 3>+5V 4>NC 5>ENC_5V", "C 10u ENC_5V GND", "J B5B-PH-K-S 1>ENC_5V 2>GND 3>ENC_A_W 4>ENC_B_W 5>ENC_Z_W"]
@@ -62,8 +63,8 @@ def expected():
     return e
 
 
-def rails(f=3.3, m=3.3, five=5.0, ports=5.0):
-    return {"GND": 0, "NC": 0, F: f, M: m, "VREF": m, "+5V": five, P: ports, "+9V": 9, "VMOT": 12, "VBUS": 12}
+def rails(f=3.3, m=3.3, five=5.0, ports=5.0, status=None):
+    return {"GND": 0, "NC": 0, F: f, M: m, "VREF": m, "+5V": five, P: ports, S: ports if status is None else status, "+9V": 9, "VMOT": 12, "VBUS": 12}
 
 
 def fet(parts, a, b):
@@ -120,8 +121,8 @@ def at(parts, wire, volts, fixed):
 
 def light(parts, a):
     """The transmitter: A at the least and most, W in its resistor, V at the gate at the least."""
-    r = res(parts, P, a + "_A")
-    sig = {"LIGHT": ("LIGHT_OUT", 4.4), "STATUS": ("STATUS_TX", R33[0] - .05)}[a]
+    sig = SENDERS[a]
+    r = res(parts, sig[2], a + "_A")
     up, down = res(parts, sig[0], a + "_GATE"), res(parts, a + "_GATE", "GND")
     if None in (r, up, down):
         return None
@@ -144,8 +145,43 @@ def dark(parts):
     """V at both gates without the chips' supplies, with 5 V or 16.8 V on the ports' rail. Leaks: 0.1 uA of the gate and 1 uA more [A]."""
     out = {}
     for u in (R5[1], LOST):
-        v = solve(parts, [], dict.fromkeys(("LIGHT_GATE", "STATUS_GATE"), 1.1e-6), rails(0, 0, 0, u))
-        out[u] = {a: v.get(a + "_GATE", 99) for a in ("LIGHT", "STATUS")}
+        v = solve(parts, [], dict.fromkeys((a + "_GATE" for a in SENDERS), 1.1e-6), rails(0, 0, 0, u))
+        out[u] = {a: v.get(a + "_GATE", 99) for a in SENDERS}
+    return out
+
+
+# one fault of a status sender: what is changed in its branch. "short": gate pin to a net; "open": the part is taken out
+BRANCH = ("gate shorted to 0 V", "gate shorted to 5 V", "1 kohm open", "10 kohm open", "transistor or light open", "transistor or light shorted", "43 ohm open", "43 ohm shorted")
+PIN_OHM = 50   # ohm of the pin that drives STATUS_TX: 0.4 V at 8 mA [V]
+
+
+def branches(parts):
+    """Each single fault of one status sender: (which, what, V at the other gate with the line on, off, mA of the pin on, off, mA of the rail)."""
+    out = []
+    if not {"STATUS_GATE", "STATUS2_GATE"} <= {n for k, v, p in parts.values() for n in p.values()}:
+        return out   # reported as missing
+    for a, b in (("STATUS", "STATUS2"), ("STATUS2", "STATUS")):
+        amps = (R5[1] - VF[0]) / ((res(parts, S, a + "_A") or 1e9) * .99)
+        for what in BRANCH:
+            gone = {"1 kohm open": {"STATUS_TX", a + "_GATE"}, "10 kohm open": {a + "_GATE", "GND"}}.get(what)
+            q = {r: v for r, v in parts.items() if not (r[0] == "R" and set(v[2].values()) == gone)}
+            v = {}
+            for on in (True, False):
+                src = [("STATUS_TX", R33[0] if on else 0, PIN_OHM)] + ([(a + "_GATE", 0 if "0 V" in what else R5[1], .01)] if "gate shorted" in what else [])
+                n = solve(q, src, {}, rails(R33[0], R33[0]))
+                v[on] = n.get(b + "_GATE", 0), ((R33[0] if on else 0) - n["STATUS_TX"]) / PIN_OHM * 1e3
+            own = {"transistor or light open": 0, "43 ohm open": 0, "gate shorted to 0 V": 0, "transistor or light shorted": R5[1] / ((res(parts, S, a + "_A") or 1e9) * .99), "43 ohm shorted": math.inf}.get(what, amps)
+            out.append((a, what, v[True][0], v[False][0], v[True][1], v[False][1], (own + (R5[1] - VF[0]) / ((res(parts, S, b + "_A") or 1e9) * .99)) * 1e3))
+    return out
+
+
+def heat(parts):
+    """The two 5 V regulators of this sheet at 16.8 V, 60 C in the box, 1000 mm2 on top and 2500 below: rail -> (A with every light on at its most, C)."""
+    out = {}
+    on = lambda rail: sum((R5[1] - VF[0]) / (number(v) * .99) for a in SENDERS for r, (k, v, p) in parts.items() if r[0] == "R" and set(p.values()) == {rail, a + "_A"})  # noqa: E731
+    for rail, more in ((P, 2 * .008), (S, 0)):
+        amps = on(rail) + more
+        out[rail] = amps, 60 + 25 * (LOST - R5[0]) * (amps + .010)
     return out
 
 
@@ -184,7 +220,7 @@ def faults(parts, rows):
     signals = {s for r in rows if {"7", "8", "9", "10"} & set(re.split(r",\s*", r["from_sheet"] + "," + r["to_sheet"])) for s in re.split(r",\s*", r["signal"])}
     out += [f"signal {n} is missing" for n in sorted(signals - nets)]
 
-    for a in ("LIGHT", "STATUS"):
+    for a in SENDERS:
         x = light(parts, a)
         if x is None:
             out.append(f"{a}: a resistor of the transmitter is missing")
@@ -193,6 +229,10 @@ def faults(parts, rows):
         out += [f"{a}: {lo * 1e3:.0f} to {hi * 1e3:.0f} mA, wanted {LED[0] * 1e3:.0f} to {LED[1] * 1e3:.0f}"] if lo < LED[0] or hi > LED[1] else []
         out += [f"{a}: {watt:.2f} W in a resistor of 1 W"] if watt > .5 else []
         out += [f"{a}: {gate:.2f} V at the gate, wanted 2.5"] if gate < 2.5 else []
+    for a, what, on, off, mA, back, _ in branches(parts):
+        if on < 2.5 or off > GATE_OFF or max(abs(mA), abs(back)) > 8:
+            out.append(f"{a}: {what} reaches the other status light: its gate {on:.2f} V on, {off:.2f} off; pin {mA:.1f} and {back:.1f} mA")
+    out += [f"{rail}: {a * 1e3:.0f} mA heat its regulator to {c:.0f} C, wanted 125" for rail, (a, c) in heat(parts).items() if c > 125]
     out += [f"{a} isn't dark with {u:g} V on the ports' rail alone: {v:.2f} V at its gate" for u, g in dark(parts).items() for a, v in g.items() if v > GATE_OFF]
 
     for s, (d, rail) in FETS.items():
@@ -271,6 +311,11 @@ def selftest(parts, rows):
         ("100 ohm instead of 43 at the status line", value(find("R2512_33R", "STATUS_A"), "100"), "STATUS: 27 to"),
         ("10 kohm at the light's gate missing", without(find(r, "LIGHT_GATE", "GND")), "LIGHT: a resistor of the transmitter is missing"),
         ("10 kohm at the light's gate to the ports' 5 V", put(find(r, "LIGHT_GATE", "GND"), **({"p2": P} if parts[find(r, "LIGHT_GATE", "GND")][2]["2"] == "GND" else {"p1": P})), "LIGHT isn't dark"),
+        ("both status gates behind one 1 kohm", {x: [*v[:2], {a: "STATUS_GATE" if n == "STATUS2_GATE" else n for a, n in v[2].items()}] for x, v in parts.items() if x != find(r, "STATUS_TX", "STATUS2_GATE")}, "missing or wrong: Q AO3400A 1>STATUS2_GATE"),
+        ("470 ohm at both status gates", {x: ([v[0], "470", v[2]] if x in (find(r, "STATUS_TX", "STATUS_GATE"), find(r, "STATUS_TX", "STATUS2_GATE")) else v) for x, v in parts.items()}, "gate shorted to 5 V reaches the other"),
+        ("status 2 on the ports' 5 V", put(find("R2512_33R", "STATUS2_A"), **{"p" + a: P if n == S else n for a, n in parts[find("R2512_33R", "STATUS2_A")][2].items()}), "STATUS2: a resistor"),
+        ("all three lights on the ports' 5 V", {x: [*v[:2], {a: P if n == S else n for a, n in v[2].items()}] for x, v in parts.items()}, f"{P}: 273 mA heat"),
+        ("33 ohm instead of 43 at status 2", value(find("R2512_33R", "STATUS2_A"), "33"), "STATUS2: 81 to"),
         ("status gate behind 10 kohm", value(find(r, "STATUS_TX", "STATUS_GATE"), "10k"), "STATUS: 1.5"),
         ("transistor at REQ replaced by 100 ohm", as_r(find("BSS138", "REQ_RX")), "REQ: 16.8 V at the wire"),
         ("transistor at PRIME replaced by 100 ohm", as_r(find("BSS138", "BTN_PRIME_D")), "BTN_PRIME: 16.8 V at the wire"),
@@ -315,9 +360,13 @@ if __name__ == "__main__":
     print("\n".join(bad) if bad else f"sheets 7 to 10: {len(parts)} parts as listed, light, levels, shorted wires and exchanged plugs in order")
     if me.tone(parts):
         print("speaker: {:.2f} V peak to peak, {:.0f} dB at 1 m; worst corner {:.2f} V wanted at the top, {:.2f} there".format(*me.tone(parts)))
-    for a in ("LIGHT", "STATUS"):
+    for a in SENDERS:
         lo, hi, w, g, i = me.light(parts, a)
         print(f"{a}: {lo * 1e3:.0f} to {hi * 1e3:.0f} mA, {w:.2f} W, gate at least {g:.2f} V; with 16.8 V on the rail {i:.2f} A")
+    for rail, (a, c) in me.heat(parts).items():
+        print(f"{rail}: {a * 1e3:.0f} mA with every light on, {c:.0f} C")
+    for x in me.branches(parts):
+        print("{}, {}: the other gate {:.2f} V on, {:.2f} off; pin {:.1f} and {:.1f} mA; ".format(*x) + ("rail {:.0f} mA".format(x[6]) if x[6] < 1e6 else "the light draws the rail down, both are dark"))
     print("gate with only the ports' rail there: " + "; ".join(f"{u:g} V: {max(g.values()) * 1e3:.0f} mV" for u, g in me.dark(parts).items()))
     for u in (R5[1], LOST):
         v = me.at(parts, "REQ_RX", u, rails(R33[1], R33[1], R5[1], u))

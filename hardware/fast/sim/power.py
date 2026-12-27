@@ -46,7 +46,7 @@ Rg GATE 0 1g
 Iq VIN 0 20u
 .ends
 .subckt LDO IN OUT FB params: vref=1.21 ilim=2 rdrop=0.2 vmin=1.9 body=0 fold=1
-Bp IN OUT I=0.5*(1+tanh((V(IN)-{vmin})/0.05))*max(0,min(min({fold>0 ? 1 : 0}*pwl(V(IN)-V(OUT),0,1.9,7.5,1.9,10,1.4,12,0.9,14,0.7,16,0.55,19,0.38,40,0.2)+{fold>0 ? 0 : ilim},(V(IN)-V(OUT))/{rdrop}),200*({vref}-V(FB))))
+Bp IN OUT I=0.5*(1+tanh((V(IN)-{vmin})/0.05))*max(0,min(min({fold}*pwl(V(IN)-V(OUT),0,1.9,7.5,1.9,10,1.4,12,0.9,14,0.7,16,0.55,19,0.38,40,0.2)+{(1-fold)*ilim},(V(IN)-V(OUT))/{rdrop}),200*({vref}-V(FB))))
 Rb IN x {body>0 ? 1m : 1g}
 Db OUT x DBODY
 .ends
@@ -75,7 +75,7 @@ def netlist():
         if "unconnected" not in net and re.match(r"[A-Z]+[12]\d\d$|C\d\d\d$", ref):   # sheets 1 and 2, and the capacitors of the others
             parts.setdefault(ref, [n._lib[ref].split(":")[1], n.value_of(ref), {}])[2][pin] = re.sub(r"\W", "", net).lower() if net != "GND" else "0"
     # of the other sheets only those between a supply and ground
-    return {r: x for r, x in parts.items() if re.match(r"[A-Z]+[12]\d\d$", r) or set(x[2].values()) - {"0"} <= {"vmot", "9v", "5v", "5v_ports", "3v3_fpga", "3v3_mcu"}}
+    return {r: x for r, x in parts.items() if re.match(r"[A-Z]+[12]\d\d$", r) or set(x[2].values()) - {"0"} <= {"vmot", "9v", "5v", "5v_ports", "5v_status", "3v3_fpga", "3v3_mcu"}}
 
 
 def circuit(parts, scale={}):
@@ -110,7 +110,8 @@ def circuit(parts, scale={}):
     return "\n".join(out)
 
 
-LOADS = {"5v": (0.037, 4), "5v_ports": (0.136, 4), "3v3_fpga": (0.045, 2.5), "3v3_mcu": (0.03, 2.5), "9v": (0.004, 4)}
+# ports: light 86 mA, two receivers 16. Status: both lights stuck on, 86 mA each (check_ports.py)
+LOADS = {"5v": (0.037, 4), "5v_ports": (0.102, 4), "5v_status": (0.172, 4), "3v3_fpga": (0.045, 2.5), "3v3_mcu": (0.03, 2.5), "9v": (0.004, 4)}
 
 
 def pack(p, volts, extra=""):
@@ -1022,12 +1023,12 @@ def case_reverse(parts, scale={}):
     check("   3.3 V from pack B", s["V(3v3_mcu)"][-1], "above 3.1 V", s["V(3v3_mcu)"][-1] > 3.1, "V")
 
 
-RAILS = ["V(vbus)", "V(9v)", "V(5v)", "V(5v_ports)", "V(3v3_fpga)", "V(3v3_mcu)", "V(vmot)"]
+RAILS = ["V(vbus)", "V(9v)", "V(5v)", "V(5v_ports)", "V(5v_status)", "V(3v3_fpga)", "V(3v3_mcu)", "V(vmot)"]
 
 
 def case_missing(parts, scale={}):
     print("One supply missing: its regulator taken out")
-    want = {"9v": 8.0, "5v": 4.7, "5v_ports": 4.7, "3v3_fpga": 3.1, "3v3_mcu": 3.1}
+    want = {"9v": 8.0, "5v": 4.7, "5v_ports": 4.7, "5v_status": 4.7, "3v3_fpga": 3.1, "3v3_mcu": 3.1}
     bench = pack("a", 14.4) + "\n" + BUTTON.format("1") + "\n" + PERM.format("PWL(0 0 60m 0 60.01m 1)")
     for net in want:
         out = {r: v for r, v in parts.items() if not (v[0].startswith("TPS7A") and net in v[2].values() and v[2]["1" if v[0] == "TPS7A4901" else "4"] == net)}
@@ -1040,9 +1041,14 @@ def case_missing(parts, scale={}):
     for net in want:
         t, s = run(parts, bench + f"\nSm {net} 0 mx 0 MISS\n.model MISS SW(vt=0.5 vh=0.1 ron=10m roff=1g)\nVm mx 0 PWL(0 0 .12 0 .12001 1)", .15, "20u", RAILS, scale)
         print(f"  note {net} shorted: " + ", ".join(f"{k} {s[f'V({k})'][-1]:.2f}" for k in want))
-        if net == "5v_ports":
+        if net in ("5v_ports", "5v_status"):
             low = min(s[f"V({k})"][t > .12].min() for k in ("5v", "3v3_fpga", "3v3_mcu"))
             check("   the chips' supplies stay: lowest", low, "above 3.1 V", low > 3.1, "V")
+            other = "5v_ports" if net == "5v_status" else "5v_status"
+            low = s[f"V({other})"][t > .12].min()
+            check(f"   {other} stays: lowest", low, "above 4.75 V, from where the receivers are specified", low > 4.75, "V")
+            amps = s[f"V({net})"][-1] / 10e-3   # the sheet's figure 20: 0.67 A with 14.4 V across it
+            check("   the regulator's own limit", amps, "0.6 to 0.75 A, as in the sheet", .6 < amps < .75, "A")
         if net == "5v":
             w = t > .12
             over = max((s["V(3v3_fpga)"] - s["V(5v)"])[w].max(), (s["V(3v3_mcu)"] - s["V(5v)"])[w].max())
@@ -1066,7 +1072,50 @@ def case_alloff(parts, scale={}):
             print(f"  note 3.3 V still at {s['V(3v3_mcu)'][-1]:.2f} V, 2200 uF at {s['V(vbus)'][-1]:.2f} V, {t[-1] - .3:.1f} s after the button")
 
 
-CASES = {"on": case_on, "off": case_off, "rail": case_rail, "worst": case_worst, "shortcap": case_shortcap, "fall": case_fall, "railshort": case_railshort, "softshort": case_softshort, "feel": case_feel, "loose": case_loose, "sag": case_sag, "runs": case_runs, "packoff": case_packoff, "packon": case_packon, "packlost": case_packlost, "regular": case_regular, "packs": case_packs, "plug": case_plug, "short": case_short, "reverse": case_reverse, "gap": case_gap, "push": case_push,
+def probe(deck, wanted, plot="op"):
+    """Values from a small bench around the models alone."""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "m.cir").write_text(f"bench for the models\n{MODELS}\n{deck}\n.control\n{plot}\nprint {wanted}\n.endc\n.end\n")
+        r = subprocess.run(["ngspice", "-b", Path(d) / "m.cir"], capture_output=True, text=True, timeout=60)
+    got = re.findall(r"^\S.* = (-?[\d.]+e[+-]\d+)", r.stdout, re.M)
+    if not got:
+        raise SystemExit("ngspice: " + (r.stdout + r.stderr)[-800:])
+    return float(got[-1])
+
+
+def case_models(parts, scale={}):
+    """Every limit of the models by itself, against the sheet. A term that ngspice reads otherwise than meant shows here and nowhere else."""
+    print("The models alone: does each limit hold where the sheet says?")
+    ldo = "Vi i 0 {}\nXu i o {} LDO params: {}\nVo o 0 {}\n{}"
+    big, small = "vref=1.21", "vref=1.188 ilim=0.309 rdrop=2.2 vmin=2.8 body=1 fold=0"
+    for what, deck, wanted, lo, hi, unit, sheet in (
+            ("TPS7A45, output shorted, 7 V in", ldo.format(7, "0", big, 0, ""), "i(Vo)", 1.6, 2.1, "A", "2 A typical, 1.6 at least"),
+            ("   10 V", ldo.format(10, "0", big, 0, ""), "i(Vo)", 1.2, 1.6, "A", "figure 20, 125 C"),
+            ("   14 V", ldo.format(14, "0", big, 0, ""), "i(Vo)", .6, .8, "A", "figure 20"),
+            ("   16.8 V", ldo.format(16.8, "0", big, 0, ""), "i(Vo)", .42, .58, "A", "figure 20"),
+            ("   19 V", ldo.format(19, "0", big, 0, ""), "i(Vo)", .3, .45, "A", "figure 20"),
+            ("TPS7A4533, output shorted, 5 V in", ldo.format(5, "o", "vref=3.3", 0, ""), "i(Vo)", 1.6, 2.1, "A", "2 A typical, 1.6 at least"),
+            ("TPS7A45, 0.3 V across it", ldo.format(5.3, "0", big, 5, ""), "i(Vo)", 1.2, 1.6, "A", "drops 0.3 V at 1.5 A"),
+            ("TPS7A4901, output shorted, 16.8 V in", ldo.format(16.8, "0", small, 0, ""), "i(Vo)", .22, .5, "A", "0.22 to 0.5 A"),
+            ("   5 V in", ldo.format(5, "0", small, 0, ""), "i(Vo)", .22, .5, "A", "0.22 to 0.5 A, nearly the same at every input"),
+            ("LTC4414, gate below its input", "Vi i 0 12\nVs s 0 11.8\nXu i s g LTC4414\nRgs i g 1g", "v(i)-v(g)", 8, 9, "V", "8 to 9 V"),
+            ("LTC4414, current that opens the switch", "Vi i 0 12\nVs s 0 11.8\nXu i s g LTC4414\nVg g 0 10", "i(Vg)*-1e6", 190, 500, "uA", "190 to 500 uA"),
+            ("SQM120P04-04L, 100 A at 10 V", "Vg g 0 -10\nXq d g 0 SQM\nId 0 d -100", "-v(d)/100*1000", 2.4, 4.0, "mohm", "3.4 typical, 4.0 at most"),
+            ("   at 3.0 V", "Vg g 0 -3.0\nXq d g 0 SQM\nVd d 0 -5", "i(Vd)", 4, 14, "A", "8 A"),
+            ("   at 4 V", "Vg g 0 -4\nXq d g 0 SQM\nVd d 0 -5", "i(Vd)", 90, 150, "A", "120 A"),
+            ("MMSZ5242B, 20 mA", "D1 0 k MMSZ\nI1 0 k 20m", "v(k)", 11.4, 12.6, "V", "11.4 to 12.6 V"),
+            ("SMCJ20A, 1 mA", "D1 0 k SMCJ\nI1 0 k 1m", "v(k)", 22.2, 24.5, "V", "22.2 to 24.5 V"),
+            ("BAT54, 10 mA", "D1 a 0 BAT54\nI1 0 a 10m", "v(a)", .2, .4, "V", "at most 0.40 V"),
+            ("BAT54, 100 mA", "D1 a 0 BAT54\nI1 0 a 100m", "v(a)", .4, .8, "V", "at most 0.80 V")):
+        v = probe(deck, wanted)
+        check(what, v, f"{lo:g} to {hi:g}; sheet: {sheet}", lo <= v <= hi, unit)
+    clamp = probe("D1 0 k SMCJ\nI1 0 k 46", "v(k)")
+    print(f"  note SMCJ20A at 46 A: {clamp:.1f} V in the model, at most 32.4 V in the sheet: a case that leans on this clamp counts with 32.4")
+    t = probe("Vi i 0 12\nVs s 0 PWL(0 11.8 1m 11.8 1.0001m 12.5 1.2m 12.5)\nXu i s g LTC4414\nCg i g 17n IC=8.5", "toff", "tran 0.1u 1.2m uic\nmeas tran toff TRIG v(s) VAL=12.05 RISE=1 TARG v(g) VAL=10.5 RISE=1")
+    check("LTC4414, switch closed after", t * 1e6, "at most 20 us with 17 nF, as in the sheet", 0 < t < 20e-6, "us")
+
+
+CASES = {"models": case_models, "on": case_on, "off": case_off, "rail": case_rail, "worst": case_worst, "shortcap": case_shortcap, "fall": case_fall, "railshort": case_railshort, "softshort": case_softshort, "feel": case_feel, "loose": case_loose, "sag": case_sag, "runs": case_runs, "packoff": case_packoff, "packon": case_packon, "packlost": case_packlost, "regular": case_regular, "packs": case_packs, "plug": case_plug, "short": case_short, "reverse": case_reverse, "gap": case_gap, "push": case_push,
          "missing": case_missing, "alloff": case_alloff}
 
 
@@ -1128,7 +1177,25 @@ def plants(parts):
     yield "both 3.3 V on one regulator", lambda: case_missing(joined(parts))
     yield "no clamp on the motor rail", lambda: case_push(without(find("SMCJ20A", "vmot", "0")))
     yield "fiber ports on the chips' 5 V", lambda: case_missing(joined_ports(parts))
+    yield "status lights on the 5 V of the receivers", lambda: case_missing(joined_ports(parts, "5v_ports", "5v_status"))
+    yield "the 5 V regulators limit at 1 A, whatever stands across them", lambda: with_models("{fold}*pwl(", "1+0*pwl(", lambda: case_missing(parts))
+    yield "the limit of the TPS7A45 written as before 2026-12-27, which ngspice reads as 1 A", lambda: with_models("min({fold}*pwl(", "min({fold>0 ? 1 : 0}*pwl(", lambda: case_models(parts))
+    yield "the 9 V regulator without a limit", lambda: with_models("{(1-fold)*ilim}", "{(1-fold)*99}", lambda: case_models(parts))
+    yield "the LTC4414 without its gate clamp", lambda: with_models("max(V(m)-8.5,0)", "0", lambda: case_models(parts))
+    yield "a Zener of 18 V instead of 12", lambda: with_models("bv=12 ", "bv=18 ", lambda: case_models(parts))
     yield "9 V with 100 uF behind it and no diode", lambda: case_alloff(without(find("BAT54", "9v", "vbus")), {find("C1210_2u2_100V", "9v", "0"): 45})
+
+
+def with_models(old, new, case):
+    """The case with one term of the models changed."""
+    global MODELS
+    kept = MODELS
+    assert old in kept
+    try:
+        MODELS = kept.replace(old, new)
+        case()
+    finally:
+        MODELS = kept
 
 
 def single(parts):
@@ -1147,10 +1214,10 @@ def joined(parts):
     return {r: v for r, v in parts.items() if r != second} | {"R299": ["R0805_10k", "0.001", {"1": "3v3_mcu", "2": "3v3_fpga"}]}
 
 
-def joined_ports(parts):
-    """The fiber ports hang on the chips' 5 V."""
-    second = next(r for r, (k, v, p) in parts.items() if k == "TPS7A4501" and p["4"] == "5v_ports")
-    return {r: v for r, v in parts.items() if r != second} | {"R299": ["R0805_10k", "0.001", {"1": "5v", "2": "5v_ports"}]}
+def joined_ports(parts, keep="5v", gone="5v_ports"):
+    """Two rails on one regulator: that of `gone` is taken out and its rail hangs on `keep`."""
+    second = next(r for r, (k, v, p) in parts.items() if k == "TPS7A4501" and p["4"] == gone)
+    return {r: v for r, v in parts.items() if r != second} | {"R299": ["R0805_10k", "0.001", {"1": keep, "2": gone}]}
 
 
 def main(args):

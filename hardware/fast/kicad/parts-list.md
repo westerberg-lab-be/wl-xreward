@@ -4,7 +4,7 @@ Task 10 of [the schematic plan](../../../docs/superpowers/plans/2026-12-24-fast-
 
 | File | What |
 |---|---|
-| [`bom.csv`](bom.csv) | **The board, from the netlist:** 89 lines, 413 fitted parts for one board, how each is mounted. DigiKey first; the microcontroller from Farnell |
+| [`bom.csv`](bom.csv) | **The board, from the netlist:** 89 lines, 428 fitted parts for one board, how each is mounted. DigiKey first; the microcontroller from Farnell |
 | [`off-board.csv`](off-board.csv) | Everything else in and on the box, written by hand, with the place where each part was chosen |
 | [`stock.csv`](stock.csv) | Stock and state of every order number, **read 2026-12-25** |
 
@@ -29,14 +29,16 @@ Task 10 of [the schematic plan](../../../docs/superpowers/plans/2026-12-24-fast-
 
 | | |
 |---|---|
-| Two packs, two plates, one charger, four fiber cables | about €665, **from the documents,** dealers' prices, not read again; the cables estimated |
-| **Assembly of one board at PCBWay** | **Not known.** 413 parts, 73 of them through hole or by hand; needs a quote, and the owner's word first |
+| Two packs, two plates, one charger, five fiber cables | about €665 with four cables, **from the documents,** dealers' prices, not read again; the cables estimated |
+| **Assembly of one board at PCBWay** | **Not known.** 428 parts, 75 of them through hole or by hand; needs a quote, and the owner's word first |
+
+**Not in these sums yet, 2026-12-27:** the second status port and the third 5 V regulator with its parts, about €45; read again before an order.
 
 With packs, plates, charger and cables about **€2,140, plus the assembly.** Single prices stay out of this public document.
 
 ## Mounting
 - **By hand, after the heat bracket is screwed on:** 2 pass transistors, 4 low-side bridge transistors.
-- **The four fiber ports** are soldered with their faces held in one plane, as in the slow design. **Its fixture has three places; the fast pump needs one with four.** Not drawn yet.
+- **The five fiber ports** are soldered with their faces held in one plane, as in the slow design. **Its fixture has three places; the fast pump needs one with five.** Not drawn yet.
 - Not fitted: the two links beside the phase fuses (for the bench).
 
 ## Low stock, and second sources
@@ -63,18 +65,19 @@ All other lines have enough for five juicers.
 6. Parts to drawing: heat bracket, wall, adapter, block, sounder's holder, pack carrier, the seating fixture.
 
 ## Fiber
-**Four cables ST to ST, 50/125 µm only (OM2, OM3 or OM4), never 62.5/125.** At the far end 2.7 dB are left for the length and all plugs together ([`ports.md`](ports.md)).
+**Five cables ST to ST, 50/125 µm only (OM2, OM3 or OM4), never 62.5/125.** At the far end 2.7 dB are left for the length and all plugs together ([`ports.md`](ports.md)).
 
 ## Placement with this list
-`../placement/place.py` takes its parts from `bom.csv`, so from the netlist: **all 421 footprints are placed, none overlaps, and KiCad's own check agrees** (it reports only silkscreen, which isn't part of a placement). A resistor pushed onto its neighbour is found (`plant`).
+`../placement/place.py` takes its parts from `bom.csv`, so from the netlist: **all 436 footprints are placed, none overlaps, and KiCad's own check agrees** (it reports only silkscreen, which isn't part of a placement). A resistor pushed onto its neighbour is found (`plant`).
 
 | | |
 |---|---|
-| Filling | 48 % of 24,030 mm², 1,216 pads, 5.1 per cm² |
+| Filling | 50 % of 24,030 mm², 1,266 pads, 5.3 per cm² |
 | Hottest parts to the sense resistors | 3.0 mm |
 | Copper of each sense resistor, one outer layer | 10.4 to 11.0 cm² |
-| The two pull-ups at the request line, and at PRIME | 39 and 67 mm apart (10 wanted), checked; `plantpair` puts one pair side by side |
-| Free copper on top round each 5 V regulator | 16.3 and 17.5 cm² (10 wanted); 74 mm apart |
+| The two pull-ups at the request line, and at PRIME | 61 and 67 mm apart (10 wanted), checked; `plantpair` puts one pair side by side |
+| Free copper round each 5 V regulator, on top | 14.1, 16.1 and 12.1 cm² (10 wanted); at least 39 mm apart |
+| **The same below, clear of pins and holes, no tracks yet** | **29.3, 35.8 and 25.9 cm² (25 wanted): narrow for the status lights'** ([`power.md`](power.md)) |
 | Speaker's plug to the buttons' plugs | at least 80 mm, checked |
 | Power button's plug to the other buttons' and the float's | at least 40 mm, checked |
 
