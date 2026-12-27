@@ -178,13 +178,13 @@ def main():
 
     def ohms(start, e, reads):
         return (UP + LO) * (start * (1 + e) / reads - 1)
-    print(f"  a joint of {ohms(4.96, 0, GOOD):.1f} to {ohms(4.96, 0, LOW):.0f} kohm reads in between for good (at the worst from {ohms(4.80, -ERROR, GOOD):.1f}): not ready until somebody lets it run anyway")
+    print(f"  a joint of {ohms(4.96, 0, GOOD):.1f} to {ohms(4.96, 0, LOW):.0f} kohm reads in between for good (at the worst from {ohms(4.80, -ERROR, GOOD):.1f}): not ready until the pump is swapped")
     steady = {x: run(lambda t: 4.96, 20, joint=lambda t, x=x: x)[1] is not None for x in (0.5, 10, 100, 1000)}
     ok &= steady == {0.5: False, 10: True, 100: True, 1000: False}
     ok &= not any(x is not None for x in clean) and not long and max(dips) < 0.7 and len(bare) > total / 4
 
     stay, _ = sag(4.96, 4.6, 0.1, 1e6, 1)
-    print(f"left: the supply stays between {GOOD / (1 + ERROR):.2f} and {SHEET} V: {run(stay, 1000, error=ERROR)[0]} doses in 1 s if the receiver flickers there; the pump gives at most 14, and `limit` comes after about 20 s")
+    print(f"left: the supply stays between {GOOD / (1 + ERROR):.2f} and {SHEET} V: {run(stay, 1000, error=ERROR)[0]} doses in 1 s if the receiver flickers there; the pump gives at most 14 to 15, and goes on until somebody stops it")
     ok &= run(stay, 100, error=ERROR)[1] is None
 
     faults = {

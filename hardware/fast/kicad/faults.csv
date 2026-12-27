@@ -1,20 +1,15 @@
 row_begins,nets,parts,note
 FPGA steps by itself,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,the microcontroller's own copy of the encoder; its permission
 "Same, but below 50 steps",ENC_A_M ENC_B_M,SN74LVC541A@ENC_A_M,
-"Same, while the encoder is run anyway",RUN_A_M RUN_B_M ACCEPTED REQ_M LEG_A1_M LEG_B1_M,STM32G081RBT6@RUN_A_M,"run, legs and requests, each read by the microcontroller"
-A dose that doesn't end,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_A1_M,
-Each dose turned too far,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_A1_M,
-"Same, and the step count has failed too",RUN_A_M RUN_B_M,STM32G081RBT6@RUN_A_M,
-FPGA switches both phases at the same moment,LEG_A1_M LEG_B1_M,STM32G081RBT6@LEG_B1_M,
 FPGA turns too far while doses are open,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,
-"The microcontroller reads the shaft too far",ENC_A_M ENC_B_M LEG_A1_M LEG_B1_M,SN74LVC541A@ENC_A_M STM32G081RBT6@LEG_A1_M,the count at the legs is the second witness
-Step count reads wrong,LEG_A1_M LEG_B1_M ENC_A_M,STM32G081RBT6@LEG_A1_M,
+The microcontroller reads the shaft too far,ENC_A_M ENC_B_M,SN74LVC541A@ENC_A_M,looks like a surplus: `moved`
+The motor turns too far while the encoder fails too,RUN_A_M RUN_B_M ACCEPTED REQ_M,STM32G081RBT6@RUN_A_M,"the time that ""run"" may be on"
 FPGA drives a permission line high,PERM_MOTOR_F PERM_READY_F PM_GATE PR_GATE,R0805_10k@PERM_MOTOR_F BAT54@PERM_MOTOR_F R0805_10k@PERM_READY_F BAT54@PERM_READY_F,33 kohm
 "Microcontroller drives ""run"" or the light high",RUN_A_M RUN_B_M LIGHT_M,R0805_10k@RUN_A_M R0805_10k@RUN_B_M R0805_10k@LIGHT_M,68 kohm
 "Same, and the microcontroller fails too",DRIVE_A DRIVE_B,SN74HCT08@DRIVE_A,nothing on the board stops it: accepted by the owner
 Microcontroller hangs,NUMBER_F PERM_MOTOR,LCMXO2-1200HC@NUMBER_F,the FPGA misses the frames
 "Same, and the FPGA doesn't notice missing frames",FRAME PERM_MOTOR,STM32G081RBT6@FRAME,watchdog inside the microcontroller
-Microcontroller hands over a wrong limit,NUMBER_F,LCMXO2-1200HC@NUMBER_F,the bound is logic in the FPGA
+Microcontroller hands over a wrong length,NUMBER_F,LCMXO2-1200HC@NUMBER_F,the bound of 216 is logic in the FPGA
 FPGA invents requests,ACCEPTED REQ_M,STM32G081RBT6@REQ_M STM32G081RBT6@ACCEPTED,
 FPGA clock stops,HEARTBEAT FPGA_RESTART,STM32G081RBT6@HEARTBEAT BSS138@FPGA_RESTART,
 The FPGA doesn't get one of its permissions,PERM_MOTOR_F PERM_READY_F READY,R0805_10k@PERM_MOTOR_F R0805_10k@PERM_READY_F,
@@ -40,9 +35,8 @@ Supply switch shorted,VMOT_SENSE GATE_SW,SQM120P04-04L@GATE_SW,
 The motor rail doesn't come up,VMOT_SENSE SWITCH_ON,SQM120P04-04L@GATE_SW BSS138@SW_GATE,
 Motor rail shorted to ground,VMOT VMOT_SENSE,SMCJ20A@VMOT C_470u_35V@VMOT SQM120P04-04L@GATE_SW,a hard short overloads the supply switch unless the firmware cuts at once (power.md)
 "Same, but a soft short",VMOT VMOT_SENSE,R2512_1k@VMOT SMCJ20A@VMOT,the timed fall
-"Same, beginning while `current` is run anyway",VMOT IMOT VMOT_SENSE,INA180A2@IMOT_RAW,
-"Same, and the current reading is broken too",VMOT IMOT VMOT_SENSE,INA180A2@IMOT_RAW,only the next arming
-"Same, and the short takes one of two packs with it",VMOT VMOT_SENSE VPACK_A VPACK_B,INA180A2@IMOT_RAW,the test in the first pause of 10 s
+"Same, beginning after the arming",VMOT IMOT VMOT_SENSE,INA180A2@IMOT_RAW,the current at rest
+"Same, and the reading of the rail current has failed",VMOT IMOT VMOT_SENSE,INA180A2@IMOT_RAW,only the next arming
 Motor permission stuck high,PERM_MOTOR VMOT_SENSE,STM32G081RBT6@PERM_MOTOR SQM120P04-04L@GATE_SW,
 Main switch or power button fails closed,PWR_BTN GATE_MAIN,SQM120P04-04L@GATE_MAIN B3B-XH-A@PWR_BTN,a person sees it
 "Same, fails open",PWR_BTN GATE_MAIN,SQM120P04-04L@GATE_MAIN B3B-XH-A@PWR_BTN,a person sees it
@@ -52,9 +46,11 @@ One 3.3 V shorted to ground,+5V +3V3_FPGA +3V3_MCU,TPS7A4501@+5V,
 A pack shorted on the board,PACK_A PACK_B GATE_A GATE_B,LTC4414@PACK_A LTC4414@PACK_B SMCJ20A@PACK_A SMCJ20A@PACK_B,
 The only pack taken off,VBUS NRST,C_2200u_35V@VBUS,
 The ports' 5 V missing,+5V_PORTS V5P_SENSE,TPS7A4501@+5V_PORTS,the reading stands on sheet 6
+`+5V_STATUS` missing,STATUS_A,HFBR-1414TZ@STATUS_A,not drawn yet; its regulator and net come with sheet 7
+`+5V_STATUS` too high,STATUS_A,HFBR-1414TZ@STATUS_A,not drawn yet; no chip reads that rail
 "Same, sagging, or coming and going",+5V_PORTS V5P_SENSE,HFBR-1414TZ@LIGHT_A HFBR-2412TZ@REQ_RX,
 The reading of the ports' 5 V,V5P_SENSE,STM32G081RBT6@V5P_SENSE,only a warning
-"Same, a joint of about 4 to 760 kΩ",V5P_SENSE,STM32G081RBT6@V5P_SENSE,run anyway
+"Same, a joint of about 4 to 760 kΩ",V5P_SENSE,STM32G081RBT6@V5P_SENSE,swap the pump
 The FPGA's request input open or dead,REQ_F REQ_M ACCEPTED,LCMXO2-1200HC@REQ_F R0805_10k@REQ_F STM32G081RBT6@REQ_M,the microcontroller hears the requests at its own pin and compares
 "The reward receiver dead, or its transistor",REQ_RX REQ,HFBR-2412TZ@REQ_RX BSS138@REQ_RX,not seen by the pump
 "One of the two pull-ups at the request line, or at PRIME",REQ BTN_PRIME,R0805_10k@REQ R0805_10k@BTN_PRIME,not seen; R701 or R702 / R808 or R809; check_ports.py wants two at each
@@ -64,7 +60,6 @@ A power switch half on,SLOPE_SW SLOPE_MAIN VBUS_SENSE VMOT_SENSE VPACK_A,C0603_1
 One of these two capacitors shorted,SLOPE_SW SLOPE_MAIN,C0603_100n_50V@SLOPE_SW C0603_100n_50V@SLOPE_MAIN,not seen
 The chips' 5 V regulator passes,V5_SENSE,TPS7A4501@+5V R0805_10k@V5_ADJ,
 Encoder dead,ENC_A_M ENC_B_M ENC_Z_M ENC_A_F ENC_B_F,SN74LVC541A@ENC_A_F SN74LVC541A@ENC_A_M B5B-PH-K-S@ENC_A_W R0805_10k@ENC_A_W,
-"Same, run anyway, and the shaft blocked",ENC_A_W,B5B-PH-K-S@ENC_A_W,not seen
 Temperature sensor broken,TEMP,B8B-PHDSS@TEMP_W,
 Temperature sensor reads too low,TEMP,B8B-PHDSS@TEMP_W,not seen
 Tongue or rotor broken,,,outside the board
@@ -74,7 +69,6 @@ Every dose misses,ENC_A_F ENC_B_F ENC_A_M,SN74LVC541A@ENC_A_F,
 CLEAR stuck,BTN_CLEAR_M,BSS138@BTN_CLEAR,
 CLEAR's wire shorted to ground after the lock,BTN_CLEAR_M,B4B-XH-A@BTN_CLEAR_W,
 "Same, but the short opens again",BTN_CLEAR_M,B4B-XH-A@BTN_CLEAR_W,not seen
-"Same, three times",BTN_CLEAR_M,B4B-XH-A@BTN_CLEAR_W,not seen; the status line tells
 CLEAR's wire touches PRIME's,BTN_CLEAR_M BTN_PRIME_M BTN_PURGE_M,STM32G081RBT6@BTN_PRIME_M STM32G081RBT6@BTN_CLEAR_M,the microcontroller reads all of them
 PRIME or PURGE stuck pressed,BTN_PRIME_W BTN_PRIME_D BTN_PRIME BTN_PURGE BTN_PRIME_F BTN_PURGE_F BTN_PRIME_M,SM05@BTN_PRIME_W R0805_10k@BTN_PRIME_W BSS138@BTN_PRIME BSS138@BTN_PURGE R0805_10k@BTN_PURGE LCMXO2-1200HC@BTN_PRIME_F LCMXO2-1200HC@BTN_PURGE_F,
 PRIME or PURGE turns further,ENC_A_M ENC_B_M PERM_MOTOR,SN74LVC541A@ENC_A_M SN74HCT08@DRIVE_A,
@@ -84,8 +78,6 @@ Plug of the encoder or temperature sensor shorted,ENC_5V TEMP_W,MIC2091-1@ENC_5V
 Supply comes and goes,VBUS_SENSE,C_2200u_35V@VBUS,
 Number line broken or stuck,NUMBER_F,LCMXO2-1200HC@NUMBER_F,
 Writing to the memory hangs,MEM_CS MEM_SCK MEM_MISO MEM_MOSI,FM25CL64B@MEM_CS,
-"Wrong number, at a power cut",VBUS_SENSE MEM_CS,FM25CL64B@MEM_CS,firmware
-"A wrong limit, entered",STATUS_TX,HFBR-1414TZ@STATUS_A,the line shows it
 Sender never pauses,REQ_F,LCMXO2-1200HC@REQ_F,
 Fourth fiber (4.3.1) broken,FOURTH_F FOURTH_M,HFBR-2412TZ@FOURTH_RX,
 "Same, flickering or stuck at light",FOURTH_F FOURTH_M,HFBR-2412TZ@FOURTH_RX PRPC002SAAN-RC@FOURTH_RX,staff can pull the link
@@ -97,12 +89,12 @@ Power or FPGA fails between shaft and counter,VBUS_SENSE HEARTBEAT,C_2200u_35V@V
 Light output stuck on,LIGHT_OUT PERM_READY,SN74HCT08@LIGHT_OUT AO3400A@LIGHT_GATE,a shorted transistor stays on
 Light path broken,LIGHT_OUT LIGHT_GATE LIGHT_K LIGHT_A,HFBR-1414TZ@LIGHT_A R2512_33R@LIGHT_A,the pump doesn't see it
 Status path broken alone,STATUS_TX STATUS_GATE STATUS_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE,
+One of the two status ports broken alone,STATUS_TX STATUS_GATE STATUS_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE,the drawings have one status port so far; the second one comes with sheet 7
 False light on the fiber,,,outside the board
 Pulse seen twice,,,outside the board
 "Request line stuck at ""request""",REQ_RX REQ REQ_F,HFBR-2412TZ@REQ_RX BSS138@REQ LCMXO2-1200HC@REQ_F,
 Request line sticks again and again,REQ_F REQ_M,HFBR-2412TZ@REQ_RX STM32G081RBT6@REQ_M,
-Sender repeats,REQ_F,LCMXO2-1200HC@REQ_F,
-Sender asks steadily,REQ_F,LCMXO2-1200HC@REQ_F,not seen
+Sender asks without end,REQ_F,LCMXO2-1200HC@REQ_F,nothing in the pump; the watcher in Xcon
 PRIME wire shorted,BTN_PRIME_W,B4B-XH-A@BTN_PRIME_W B5B-XH-A@SOUND,plugs 80 mm apart: checked by placement/place.py
 16.8 V on a button's wire,BTN_PRIME_W BTN_PURGE_W BTN_PURGE_LATCH_W BTN_CLEAR_W,SM05@BTN_PRIME_W BSS138@BTN_PRIME,the clamp may burn to a short; the chips bear it (check_ports.py)
 "Same, but the wire makes and breaks",BTN_PRIME_F BTN_PRIME_M,LCMXO2-1200HC@BTN_PRIME_F,

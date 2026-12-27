@@ -3,90 +3,74 @@
 Ceiling agreed with the readers: 500 bytes, line end included; their buffer has 512.
 Locking words and failed checks always stand complete in one line. So does at least one
 warning. Further words come only while they fit; the rest in the next line, by turns.
-Every set of locks and failed checks is run through, run anyway or not.
+Every set of locks and failed checks is run through.
 """
 import itertools
 import sys
 
 CEILING = 500
 FULL = str(2**32 - 1)
-LOCKS = "limit extra stop stuck".split()
-NEVER = "short logic".split()                             # can't be run anyway: `fail` is 0
-FAILS = "current clock encoder memory supply".split()     # a person can let it run anyway
-OTHER = "retry gate hot history quiet".split()            # `wait` and `test` stand only alone
-WARN = "miss cuts moved overrun count phase encoder sensor battery float lost button fill watch switch ports input".split()
+LOCKS = "extra stop stuck".split()
+FAILS = "short logic current clock encoder memory supply".split()
+OTHER = "retry gate hot quiet".split()                    # `wait` stands only alone
+WARN = "miss cuts moved overrun count phase sensor battery float lost button fill watch switch ports input".split()
 FW, RX = 28, "9999,9999"                                  # longest `fw`: both builds together
+OLD = dict(limit=330, set="330,165,260", new=f"330,165,260,{FULL}", fail=FULL, force="720x")   # gone since 2026-12-27
 
 
-def line(why, warn, forced=(), pending=False, fw=FW):
-    failed = any(w in FAILS for w in (*why, *forced)) and not any(w in NEVER for w in why)
-    f = dict(seq=FULL, armed=0, why=",".join(why) or "none", warn=",".join((*forced, *warn)) or "none",
-             vbat="16.80", packs="16.80,16.80", revs=FULL, ovf=FULL, gen=3, fw="x" * fw,
+def line(why, warn, fw=FW, more={}):
+    f = dict(pump="9F3A61C4", seq=FULL, armed=0, why=",".join(why) or "none", warn=",".join(warn) or "none",
+             vbat="16.80", packs="16.80,16.80", src="packs", revs=FULL, ovf=FULL, gen=3, fw="x" * fw,
              cfg="q250s50,nofloat", conf=FULL, dose="65nom", given=FULL, refused=FULL, cancelled=FULL,
-             unknown=FULL, queued=16, limit=330, set="330,165,260",
-             new=f"330,165,260,{FULL}" if pending else 0, staff=FULL, boot=FULL, fboot=FULL, up=FULL,
-             lock=FULL if any(w in LOCKS for w in why) else 0, fail=FULL if failed else 0,
-             force="720x" if forced else 0, rx=RX)
+             unknown=FULL, queued=16, staff=FULL, boot=FULL, fboot=FULL, up=FULL,
+             lock=FULL if any(w in LOCKS for w in why) else 0, rx=RX, **more)
     return "XREWARD " + " ".join(f"{k}={v}" for k, v in f.items()) + " *HH\r\n"
 
 
-def shared(warn):
-    """Warnings that would read like a check that is run anyway. `encoder` means the same in both."""
-    return [w for w in warn if w in FAILS and w != "encoder"]
+def usual():
+    """The example of the specification."""
+    return ("XREWARD pump=9F3A61C4 seq=1043 armed=1 why=none warn=none vbat=15.21 packs=15.21,15.34 src=packs revs=12873 ovf=0 gen=3 "
+            "fw=2.0.0+abc1234 cfg=q250,float conf=57 dose=65nom given=20411 refused=3 cancelled=1 unknown=0 "
+            "queued=0 staff=9120 boot=41 fboot=44 up=86213040 lock=0 rx=3,0 *HH\r\n")
 
 
 def subsets(words):
     return itertools.chain.from_iterable(itertools.combinations(words, n) for n in range(len(words) + 1))
 
 
-def states():
-    """(why, forced, a new setting waits) of every state that can be."""
-    for locks in subsets(LOCKS):
-        for bad in subsets(NEVER + FAILS):
-            for forced in subsets([w for w in FAILS if w not in bad]):
-                yield (*locks, *bad), forced, False
-                if not locks and not bad:
-                    yield (), forced, True
-
-
-def fill(why, forced, pending, fw=FW):
+def fill(why, limit=CEILING):
     """What the firmware does: one warning, then more words while they fit."""
-    why, warn = list(why), []
-    todo = [w for w in WARN if w not in why and w not in forced]
-    todo.sort(key=len, reverse=True)
-    if todo:
-        warn.append(todo.pop(0))
+    why = list(why)
+    todo = sorted(WARN, key=len, reverse=True)
+    warn = [todo.pop(0)]
     for w in OTHER:
-        if len(line(why + [w], warn, forced, pending, fw)) <= CEILING:
+        if len(line(why + [w], warn)) <= limit:
             why.append(w)
     for w in todo:
-        if len(line(why, warn + [w], forced, pending, fw)) <= CEILING:
+        if len(line(why, warn + [w])) <= limit:
             warn.append(w)
     return why, warn
 
 
 def main():
-    must = most = pend = 0
-    fewest = 99
-    for why, forced, pending in states():
-        one = max((w for w in WARN if w not in why and w not in forced), key=len)
-        n = len(line(why, [one], forced, pending))
-        must = max(must, n)
-        pend = max(pend, n if pending else 0)
-        w, x = fill(why, forced, pending)
-        fewest = min(fewest, len(w) + len(x) + len(forced))
-        most = max(most, len(line(w, x, forced, pending)))
-    print(f"locks, failed checks and one warning, complete: at most {must} bytes; while a new setting waits {pend}")
+    states = list(subsets(LOCKS + FAILS))
+    longest = [max(WARN, key=len)]
+    must = max(len(line(why, longest)) for why in states)
+    most = max(len(line(*fill(why))) for why in states)
+    everything = len(line(LOCKS + FAILS + OTHER, WARN))
+    print(f"as usual: {len(usual())} bytes")
+    print(f"locks, failed checks and one warning, complete: at most {must} bytes")
     print(f"filled up with further words: at most {most}; ceiling {CEILING}; {most * 10 / 115.2:.0f} ms")
-    ok = must <= CEILING and most <= CEILING
-    everything = len(line(LOCKS + NEVER + FAILS + OTHER, [w for w in WARN if w != "encoder"]))
-    old = max(len(line(why, [max((w for w in WARN if w not in why and w not in forced), key=len)], forced, p, 32))
-              for why, forced, p in states())
-    six = (LOCKS + NEVER + FAILS)[:6]
+    print(f"every word there is, at once: {everything}")
+    ok = must <= CEILING and most <= CEILING and [f.split("=")[0] for f in usual().split()] == [
+        f.split("=")[0] for f in line((), ()).split()]
+    unlimited = max(len(line(*fill(why, 10**6))) for why in states)
+    before = len(line(LOCKS + FAILS, longest, more=OLD))
+    six = (LOCKS + FAILS)[:6]
     faults = {
-        f"every word at once: {everything}": everything > CEILING,
-        f"`fw` of 32 characters: {old}": old > CEILING,
-        "`current` as a warning too, as before: two meanings": shared(WARN) == [] and shared(WARN + ["current"]) != [],
+        f"words added without looking at the length: {unlimited}": unlimited > CEILING,
+        f"the five fields that are gone, still there: {before}": before > CEILING,
+        "`current` as a warning too, as before: two meanings": not set(WARN) & set(FAILS) and "current" in FAILS,
         "the old rule of six words cuts off a failed check": not set(FAILS) <= set(six),
     }
     for name, found in faults.items():

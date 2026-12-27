@@ -1,6 +1,6 @@
 """PRIME and CLEAR (specification, 4.2 and 5.2) with broken wires and with people who
-press again. PRIME: how much juice can a wire give that makes and breaks? CLEAR: who
-starts "run anyway" without wanting it? Times in s.
+press again. PRIME: how much juice can a wire give that makes and breaks? CLEAR: which
+presses count? Times in s.
 """
 import random
 import sys
@@ -143,14 +143,14 @@ def slow_window(check):
     wire = [(300.9 * k, 12.9) for k in range(400)]
     out = {}
     for name, slow in FORMS.items():
-        (on, caught), (on2, caught2) = worst_wire(slow), worst_wire(slow, 240)
+        on, caught = worst_wire(slow)
         ml, _, first, _ = windows(wire, slow)
         need = [session(m, slow) for m in SESSIONS.values()]
         week = [session(m, slow, days=5, off=True) for m in SESSIONS.values()]
-        out[name] = on, on2, caught, caught2, need, week, ml, first
+        out[name] = on, caught, need, week, ml, first
         ends = f"ends after {ml:.0f} mL, {first / 60:.0f} min" if first is not None else "goes on"
-        print(f"  {name}: a caught wire gives at most {caught:.0f} mL ({caught2:.0f} after the weighing); one that isn't "
-              f"caught {on:.0f} mL an hour ({on2:.0f}); 12.9 s every 5 min {ends}")
+        print(f"  {name}: a caught wire gives at most {caught:.0f} mL; one that isn't "
+              f"caught {on:.0f} mL an hour; 12.9 s every 5 min {ends}")
         print(f"    CLEARs in each session {need}; in five days, pump off in between {week}")
     for n, name in enumerate(SESSIONS):
         print(f"    session {n + 1}: {name}")
@@ -158,39 +158,38 @@ def slow_window(check):
     alone, hour4, long6, both = out.values()
     cap = 12 * TURNS * ML
     fast = [[(k * (closed + opened), closed) for k in range(400)] for closed in (13.0, 14.4, 20.0) for opened in (1, 5, 60, 270)]
-    check("the 10 minutes alone: a wire with three whole contacts in 10 minutes ends after 28 mL, 31 after the weighing", all(
-        windows(c)[2] is not None and windows(c)[0] < 28.3 and windows(c, turns=240)[0] < 31.4 for c in fast))
-    old, old2 = worst_wire((), rule="used"), worst_wire((), 240, rule="used")
-    print(f"    the rule before 2026-12-25: caught at most {old[1]:.0f} mL ({old2[1]:.0f}), not caught {old[0]:.0f} mL an hour ({old2[0]:.0f})")
+    check("the 10 minutes alone: a wire with three whole contacts in 10 minutes ends after 28 mL", all(
+        windows(c)[2] is not None and windows(c)[0] < 28.3 for c in fast))
+    old = worst_wire((), rule="used")
+    print(f"    the rule before 2026-12-25: caught at most {old[1]:.0f} mL, not caught {old[0]:.0f} mL an hour")
     pairs = [(601.0 * k + g * 14.0, 12.96) for k in range(100) for g in (0, 1)]
     print(f"    two whole contacts every 10 min: before {windows(pairs, rule='used')[0]:.0f} mL in all, now {windows(pairs)[1]:.0f} mL an hour, not caught")
-    check("and at most 169 mL an hour, 188 after the weighing, from one that isn't", 165 < alone[0] <= cap and alone[1] <= 188.1)
+    check("and at most 169 mL an hour from one that isn't", 165 < alone[0] <= cap)
     check("random wires too: never more than twelve fills in an hour", all(
         windows(list(random_wire(random.Random(s), m)))[1] <= cap + 0.01 for s in range(60) for m in (5, 60, 300, 900)))
     check("4 in 1 h: never more than four fills in any hour", all(
         windows(list(random_wire(random.Random(s), m)), (HOUR4,))[1] <= 4 * TURNS * ML + 0.01
         for s in range(60) for m in (5, 60, 300, 900)))
-    check("a tube change doesn't block the final purge", alone[4][1] == alone[4][3] == 0)
+    check("a tube change doesn't block the final purge", alone[2][1] == alone[2][3] == 0)
     check("it did before", session(SESSIONS["45 min with a tube change"], (), "used") == 1)
     both_ = FORMS["and both"]
-    for turns in (TURNS, 240):
-        most = {600: 0, 3600: 0, 14400: 0}
-        for s in range(1000):
-            for m in (30, 400, 1500):
-                given = []
-                windows(list(random_wire(random.Random(s), m)), both_, turns, log=given)
-                for width in most:
-                    most[width] = max(most[width], ML * max(
-                        (sum(q for a, q in given if at <= a < at + width) for at, _ in given), default=0))
-        print("    3,000 random wires, " + ", ".join(f"{v:.1f} mL in any {w // 60} min" for w, v in most.items()))
-        check("both: never more than 2, 4 and 6 fills", all(
-            most[w] <= n * turns * ML + 0.01 for w, n in ((600, 2), (3600, 4), (14400, 6))))
+    most = {600: 0, 3600: 0, 14400: 0}
+    for s in range(1000):
+        for m in (30, 400, 1500):
+            given = []
+            windows(list(random_wire(random.Random(s), m)), both_, log=given)
+            for width in most:
+                most[width] = max(most[width], ML * max(
+                    (sum(q for a, q in given if at <= a < at + width) for at, _ in given), default=0))
+    print("    3,000 random wires, " + ", ".join(f"{v:.1f} mL in any {w // 60} min" for w, v in most.items()))
+    check("both: never more than 2, 4 and 6 fills", all(
+        most[w] <= n * TURNS * ML + 0.01 for w, n in ((600, 2), (3600, 4), (14400, 6))))
     patient = [(14400.0 * d + 601.0 * k + (1800 if k > 3 else 0), 12.96) for d in range(6) for k in range(6)]
     ml, hour, first, _ = windows(patient + [(patient[-1][0] + 60.0 * k, 12.96) for k in (1, 2)], both_)
     print(f"    a patient wire, six fills every 4 hours for a day: {windows(patient, both_)[0]:.0f} mL, "
           f"{'not caught' if windows(patient, both_)[2] is None else 'caught'}; caught only when it asks for more, {ml:.0f} mL")
     check("a patient wire isn't caught", windows(patient, both_)[2] is None and ml > 500 and first is not None)
-    check("four animals need one CLEAR more, three don't", [both[4][n] - alone[4][n] for n in (5, 8, 9)] == [0, 1, 1])
+    check("four animals need one CLEAR more, three don't", [both[2][n] - alone[2][n] for n in (5, 8, 9)] == [0, 1, 1])
     row = [(200.0 * k, 12.0) for k in range(400)]
     check("12 s every 200 s: caught when a press that is cut short counts as refused", windows(row)[2] is not None)
     check("without that it is never caught, found", windows(row, rule="whole")[2] is None)
@@ -229,20 +228,13 @@ def flicker(r, closed, opened, n=4000):
     return [(r.expovariate(1 / closed), r.expovariate(1 / opened)) for _ in range(n)]
 
 
-def clear(presses, window=2.0, prime_changes=(), any_level=False, prime_low=False):
-    """presses: (down, up). Returns single clears and "run anyway"s; a check has failed all the time."""
-    single = forced = row = 0
-    last = -1e9
+def clear(presses, prime_changes=(), any_level=False, prime_low=False):
+    """presses: (down, up). Returns how many of them clear."""
+    single = 0
     for down, up in presses:
         void = any(down - 0.1 <= x <= up + 0.1 for x in prime_changes) or any_level and prime_low
-        if not 2 <= up - down <= 10 or void:
-            row = 0
-            continue
-        row = row + 1 if row and down - last <= window else 1
-        last, single = up, single + 1
-        if row == 3:
-            forced, row = forced + 1, 0
-    return single, forced
+        single += 2 <= up - down <= 10 and not void
+    return single
 
 
 def main():
@@ -281,21 +273,18 @@ def main():
     check("nor at a start with PRIME stuck, before the first frame", held([(0, 60)], 0.7) == 0)
     check("nor if it was let go for less than 1 s", held([(5, 19.5), (20.4, 60)], 20) == 0)
     check("let go for 1 s and pressed again, it gives its fill", 14 < held([(5, 19.5), (21, 60)], 20) < 14.3)
-    print("CLEAR while a check has failed")
-    waits = [(8.0 * n, 8.0 * n + 2.5) for n in range(9)]              # looks 5.5 s for the light, presses again
-    check("somebody who waits for the result never starts run anyway", clear(waits)[1] == 0)
-    check("three presses with 1 s between them start it", clear([(0, 2.5), (3.5, 6), (7, 9.5)])[1] == 1)
-    check("CLEAR works while PRIME is stuck", clear([(0, 3)], prime_low=True)[0] == 1)
-    check("a short between the two wires clears nothing", clear([(5, 8)], prime_changes=[5.0, 8.0])[0] == 0)
+    print("CLEAR")
+    check("2 s to 10 s clear, shorter and longer do nothing", [clear([(0, s)]) for s in (1.9, 2.5, 9.9, 10.5)] == [0, 1, 1, 0])
+    check("CLEAR works while PRIME is stuck", clear([(0, 3)], prime_low=True) == 1)
+    check("a short between the two wires clears nothing", clear([(5, 8)], prime_changes=[5.0, 8.0]) == 0)
     print("planted faults")
     check("no rule of two fills, found", prime_total(bad, limit=False)[0] > 10 * two)
     check("PRIME comes back by itself after 10 minutes, found", prime_total(bad, latch=False)[0] > 5 * two)
     rare = [(1201.0 * k, TURNS * TURN) for k in range(100)]
     check("a slow window that isn't there, found", windows(rare)[0] > 1000 and windows(rare, ((2, 3600),))[0] < 50)
-    check("10 s between the presses, found", clear(waits, window=10)[1] > 0)
     check("released while the length is 0: a whole fill by itself, found", min(held([(5, 60)], 20, real=False), held([(0, 60)], 1.5, real=False)) > 14)
     check("no 1 s of release, found", worst_old > 3 * prime(flicker(random.Random(6), 0.3, 0.1), 1e9) and worst_old > 40)
-    check("any pressed PRIME blocks CLEAR, found", clear([(0, 3)], prime_low=True, any_level=True)[0] == 0)
+    check("any pressed PRIME blocks CLEAR, found", clear([(0, 3)], prime_low=True, any_level=True) == 0)
     print("\n" + ("WRONG: " + "; ".join(wrong) if wrong else "all as wanted, every planted fault found"))
     return bool(wrong)
 

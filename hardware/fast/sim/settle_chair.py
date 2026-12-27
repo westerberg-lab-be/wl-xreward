@@ -7,7 +7,7 @@ def near(L,t,k=4):
     i=bisect.bisect_right(L,(t,1e18));return L[max(0,i-k):i]
 class World:
     """One session: pulses, pump, lines with stamp / first byte in the driver's buffer / moment the program reads it."""
-    def __init__(s,seed,kind='single',n=2000,backlog=None,hang=None,poll=0.,stall=None,clock='ok',lossp=.05,frozen=None,restart=None,garble=0.,staff=0.,extra=0.,senddelay=0.,idle=0.,relhang=None,splice=0.,gap=(1.,12.),fifo=10**9,ppm=100e-6,lightmiss=.05):
+    def __init__(s,seed,kind='single',n=2000,backlog=None,hang=None,poll=0.,stall=None,clock='ok',lossp=.05,frozen=None,restart=None,garble=0.,staff=0.,extra=0.,senddelay=0.,idle=0.,relhang=None,splice=0.,gap=(1.,12.),cut=None,fifo=10**9,ppm=100e-6,lightmiss=.05):
         R=s.R=random.Random(seed);s.kw=(clock,)
         t=5.;s.pulses=[]        # (t_stamp_before, t_emit, lost)
         s.gaps=[];sent=0
@@ -59,7 +59,14 @@ class World:
         if restart:
             for a,b in s.gaps:
                 if R.random()<.03:rs.append((a+R.uniform(-.5,1.5),R.choice(('f','m'))))
-        s.rs=rs;dark=[(x,x+6) for x,_ in rs]
+        cuts=[]
+        if cut:                                      # a stop because the pump turned too far, in a reward: 60 s of dark, its FPGA restarted `cut` s after the stop
+            free=0.
+            for p in s.pulses:
+                if p[1]>free and R.random()<.01:cuts.append(p[1]+R.uniform(0,.07));free=cuts[-1]+90
+            s.pulses=[p for p in s.pulses if not any(c+.5<p[1]<c+60 for c in cuts)]      # the sender stops after 0.5 s of dark
+            rs=[(c+cut,'f') for c in cuts]
+        s.cuts=cuts;s.rs=rs;dark=[(x,x+6) for x,_ in rs]+[(c,c+60) for c in cuts]
         last=-9;fin=[]
         for p in s.pulses:
             if p[2]:continue
@@ -68,7 +75,7 @@ class World:
                 ta=p[1]+.003+.02*j
                 if j:s.extra.append(ta)
                 if any(a<=ta<b for a,b in dark):fin.append((ta,ta));continue       # refused, counted
-                c=max(ta+.082,last+.060);last=c;fin.append((ta,c))
+                c=max(ta+.082,last+.060);c=min([c]+[x+.02 for x in cuts if ta<x+.02<c]);last=c;fin.append((ta,c))
         if extra:
             for a,b in s.gaps:                        # invented by the pump while idle
                 if R.random()<extra and b-a>3:
@@ -264,6 +271,9 @@ def cases():
     yield '6d clock 500 ppm off',dict(ppm=500e-6)
     yield '7a totals frozen 2-30 s, pump runs on',dict(frozen=1)
     yield '7b restarts of either chip',dict(restart=1)
+    for q,kw in(('',{}),(', 20 % of lines lost',dict(garble=.2)),(', reads only every 2 s',dict(poll=2.)),(', backlog 6 s',dict(backlog=lambda t:6.))):
+        yield '7g stopped for turning too far, restarted after 50 s'+q,dict(kind=L,cut=50.,**kw)
+    yield '7h the same, restarted after 0.2 s (planted: the last line is missed)',dict(kind=L,cut=.2,backlog=lambda t:1.)
     yield '7c 20 % of lines lost or garbled',dict(garble=.2)
     yield '7d staff doses in the reward, long',dict(kind=L,staff=.05)
     yield '7e extra doses 2 %',dict(extra=.02)

@@ -73,6 +73,18 @@ def bursts(start, high, period, n):
     return lambda t, p: any(0 <= t - start - i * period < high for i in range(n))
 
 
+def swapped():
+    """The stop fiber in the reward port: the sender's stop light arrives as a request line.
+    n stops of `hold` ms with `gap` ms of dark between them. Doses, and whether it locks."""
+    table = {}
+    for hold in (3000, 5000):
+        for gap in (1000, 1050, 1100, 1300, 2000, 3000, 4400, 10_000, 60_000, 190_000, 310_000):
+            p = play(bursts(5000, hold, hold + gap, 10), 60 if gap > 60_000 else 12)
+            table[hold, gap] = p.doses, bool(p.locked)
+    short = play(bursts(5000, 300, 60_000, 10), 11)
+    return table, (short.doses, bool(short.locked))
+
+
 def room(level, seed=1):
     """An open receiver in lamps at 100 Hz: high for `level` of each 10 ms, 0.5 ms jitter."""
     r = random.Random(seed)
@@ -120,7 +132,7 @@ def main():
         print(f"{name:46s} {p.doses:5d}  {f'{p.locked / 1000:.1f} s' if p.locked else '-'}")
         if bool(p.locked) != want or want and name.startswith("slow") and p.doses != 3:
             wrong.append(name)
-    print("(the queue and the minute limit aren't in this model: lamps that flicker end in `limit`)")
+    print("(the queue isn't in this model; nothing in the pump ends lamps that flicker)")
     runs = [play(flicker(s)) for s in range(12)]
     print("bad plug, 12 random series: locked in", sum(bool(p.locked) for p in runs),
           "| doses", min(p.doses for p in runs), "to", max(p.doses for p in runs))
@@ -132,6 +144,13 @@ def main():
         print(f"  {slow - 1:6.2%}: {show(row)} | with the earlier rule {show(old)}")
         if any(q.doses != 3 or not q.locked for q in row):
             wrong.append(f"two clocks {slow}")
+    table, short = swapped()
+    print("stop fiber in the reward port, ten stops: hold s, dark s, doses, locked")
+    for (hold, gap), (n, lock) in table.items():
+        print(f"  {hold / 1000:.0f}  {gap / 1000:6.2f}  {n:2d}  {'stuck' if lock else 'no'}")
+        if gap <= 190_000 and n > 3:
+            wrong.append(f"swapped fibers {hold} {gap}")
+    print(f"  ten tests of 0.3 s, one a minute: {short[0]} doses, {'stuck' if short[1] else 'no lock'}")
     p = play(slow_pair(2960), 2, times=99)
     print(f"shortest low between two times in our model: {min(p.lows[1:]) / 1000:.2f} s")
     p = play(slow_pair(0), minutes=1, times=99)

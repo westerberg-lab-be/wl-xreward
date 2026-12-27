@@ -60,7 +60,6 @@ def chair(hours, result, every=0.0708, **k):
 
 def kiosk(hours, wait, together=True, eager=False, **k):
     """The kiosk's program waits its own time after a miss, then until the pump is ready.
-    The minute limit isn't in this model.
     Together: both waits begin at the miss. Eager: it also asks while the pump is dark."""
     p, t = Pump(**k), 0.0
     while t < hours * 3600:
