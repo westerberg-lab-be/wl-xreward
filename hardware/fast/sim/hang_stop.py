@@ -13,11 +13,12 @@ REST = 50                    # a line must be at rest this long before it counts
 NOTICE = {"heart": 10, "frames": 500}   # ms until the microcontroller calls it `logic`
 
 
-def run(hang, stop=None, kind="heart", prime=None, load=100, at_once=True, heals=1, end=200_000):
+def run(hang, stop=None, kind="heart", prime=None, load=100, at_once=True, heals=1, end=200_000, out=0, waits=True, again=None):
     """The FPGA hangs at `hang`; a sender starts its stop at `stop` (ms, or None).
     kind "heart": no heartbeat, "frames": heartbeat, but frozen frames. prime: (from, to).
-    heals: which loading cures it. Returns the time of the lock, of the light, and how the sender ends."""
-    alive, loading, loads, loaded, bad_since = True, None, 0, end, None
+    heals: which loading cures it. out: its 3.3 V are out of their window for so long, and it stays spoilt after
+    that; waits: the loading waits for them and 10 ms more. again: it hangs a second time. Returns the time of the lock, of the light, and how the sender ends."""
+    alive, loading, loads, loaded, bad_since, tries, good = True, None, 0, end, None, 0, True
     stopped = lock = ready = None
     lit = dark = 0           # how long the believed line has been light, and dark
     calm = True              # seen at rest since it counts again
@@ -28,22 +29,27 @@ def run(hang, stop=None, kind="heart", prime=None, load=100, at_once=True, heals
     primed = False           # a PRIME that the hang cut off: no frame shows STOPPED any more
     for t in range(min(0, hang, stop or 0), end, DT):
         # --- the FPGA
-        if t == hang:
+        if t in (hang, again):
             alive = False
             bad_since = t
             primed = bool(prime and prime[0] <= t < prime[1])
+        fed = not hang <= t < hang + out     # its 3.3 V
         if loading is not None and t >= loading + load:
             loading, loaded = None, t
-            if loads >= heals:
+            if loads >= heals and good:
                 alive, bad_since, primed = True, None, False
-        heart = loading is None and (alive or kind == "frames")
+        heart = loading is None and fed and (alive or kind == "frames")
         # --- the microcontroller
         if stopped is None and bad_since is not None and t - bad_since >= NOTICE[kind]:
-            stopped, due = t, t if at_once else t + LATE
-        if stopped is not None and bad_since is not None and loading is None and t >= due:
-            if at_once or not primed:        # the version of cacfcf3 waits for a frame that shows STOPPED
-                loading, due = t, stopped + LATE + WAIT * (loads if at_once else loads + 1)
-                loads += 1
+            stopped, tries = t, 0
+        elif stopped is not None and ready is None and bad_since is not None and t >= stopped + WAIT:
+            stopped, tries = t, 0                # still no sign of life after the wait: the next try has failed, a new wait
+        # at most two loadings in a wait: at once, and one 50 s after the stop
+        if stopped is not None and bad_since is not None and loading is None and (fed and t >= hang + out + 10 * bool(out) or not waits):
+            if t >= stopped + LATE and tries < 2 or at_once and not tries:
+                if at_once or not primed:    # the version of cacfcf3 waits for a frame that shows STOPPED
+                    loading, good, tries = t, fed, 2 if t >= stopped + LATE else 1
+                    loads += 1
         # --- the sender: stop for 3 s, look for the lock; if it doesn't stand, HELLO; after two that don't count it ends
         if plan and t >= plan[0][2]:
             what = plan.pop(0)[0]
@@ -90,10 +96,10 @@ def main():
         if not ok:
             wrong.append(name)
 
-    def sweep(**k):
+    def sweep(kinds=tuple(NOTICE), **k):
         lost = tot = 0
         latest = 0
-        for kind in NOTICE:
+        for kind in kinds:
             for load in (5, 100):
                 for hang in [*range(-70_000, -3000, 500), *range(-3000, 6000, 25)]:
                     lock, ready, _ = run(hang + 70_000, 70_000, kind, load=load, **k)
@@ -108,6 +114,14 @@ def main():
     lost, tot, latest = sweep()
     print(f"  {tot} cases; without a lock in the end {lost}; the lock stands at the latest {latest / 1000:.1f} s after the stop began")
     check("every stop ends in the lock", not lost)
+    lost, tot, latest = 0, 0, 0
+    for out in (20, 300, 3000):
+        a, b, c = sweep(("heart",), out=out)
+        lost, tot, latest = lost + a, tot + b, max(latest, c)
+    print(f"  its 3.3 V sag for 0.02, 0.3 or 3 s and it stays spoilt: {tot} cases; without a lock {lost}; at the latest after {latest / 1000:.1f} s")
+    check("every stop ends in the lock, with the supply sagging too", not lost)
+    lock, ready, _ = run(5000, again=10_000)
+    check(f"it hangs again 5 s later, no stop: ready {(ready or 0) / 1000 - 5:.1f} s after the first stop", ready is not None and ready - 5000 <= WAIT + 100)
     print("the FPGA dies in a PRIME")
     for kind in NOTICE:
         _, ready, _ = run(5000, kind=kind, prime=(0, 13_000))
@@ -117,12 +131,18 @@ def main():
     print(f"  the sender {sender} and tells staff to switch off at the box; ready {'never' if ready is None else f'{(ready - 5000) / 1000:.0f} s after the hang'}, "
           f"lock {'none' if lock is None else 'stands'}")
 
+    for text, k in (("it hangs again 5 s later, and the stop comes after that", dict(again=10_000, stop=12_000)), ("its 3.3 V are out for 20 s", dict(out=20_000, stop=6000))):
+        lock, ready, sender = run(5000, **k)
+        print(f"left: {text}: the sender {sender}; ready {'never' if ready is None else f'{(ready - 5000) / 1000:.0f} s after the hang'}, lock {'none' if lock is None else 'stands'}")
+
+    print("planted fault: the loading doesn't wait for the 3.3 V")
+    check("the lost stop is found", sweep(("heart",), out=300, waits=False)[0] > 0)
     print("planted fault: loaded only 50 s after the stop (cacfcf3)")
     lost, tot, _ = sweep(at_once=False)
     print(f"  {lost} of {tot} stops lost")
     check("the lost stop is found", lost > 0)
     check("no end after a PRIME is found", all(run(5000, kind=k, prime=(0, 13_000), at_once=False)[1] is None for k in NOTICE))
-    print("\n" + ("WRONG: " + "; ".join(wrong) if wrong else "all as wanted, the planted fault found"))
+    print("\n" + ("WRONG: " + "; ".join(wrong) if wrong else "all as wanted, every planted fault found"))
     return bool(wrong)
 
 

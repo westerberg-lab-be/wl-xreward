@@ -105,7 +105,7 @@ def main(plant):
     print("in order" if fine else "NOT in order")
     if plant:
         print("the planted fault is missed" if fine else "the planted fault, no two steps, fails the test")
-        return fine
+        return bool(fine)
     return not fine
 
 
