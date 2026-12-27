@@ -10,13 +10,13 @@ Task 2 of [the schematic plan](../../docs/superpowers/plans/2026-12-24-fast-sche
 
 **The result, on paper: no single missing supply turns the motor.** Without 9 V the pass gates have nothing to rise to. Without 5 V the AND gates are off. Without its own 3.3 V a chip can't agree. Without the ports' 5 V no request arrives.
 
-**The ports have their own 5 V since 2026-12-25** (`kicad/power.md`; specification, 3.1). Two consequences: if only the ports' 5 V fails, light and status are dark. The microcontroller notices (`V5P_SENSE`), but it can say so only once the ports work again; until then the alert comes from the reader. If it reads 0.3 to 4.6 V, the pump isn't ready; at 6 to 20 V light and status go dark (specification, 3.1, 5.1). If only the chips' 5 V fails, the transmitters still have a supply, and **nothing but the 10 kΩ at their transistors keeps light and status dark.** Sheet 7 has to show it.
+**The ports have their own 5 V since 2026-12-25** (`kicad/power.md`; specification, 3.1). Two consequences: if only the ports' 5 V fails, the light is dark and no request arrives; the microcontroller notices (`V5P_SENSE`) and the status line says so. If it reads 0.3 to 4.6 V, the pump isn't ready; at 6 to 20 V the light goes dark and it isn't ready either (specification, 3.1, 5.1). If only the chips' 5 V fails, the transmitters still have a supply, and **nothing but the 10 kΩ at their transistors keeps light and status dark. The two status lights have a third 5 V, `+5V_STATUS`, since 2026-12-27;** both hang on `STATUS_TX`, each through 1 kΩ and a transistor of its own. If `+5V_STATUS` is missing, both lines are silent; no chip reads it, and no column of the list stands for it, because it feeds nothing but those two lights.
 
 **Rewritten on 2026-12-24** after the owner's principle: no cut-offs, latch, timers, test voltage, straps, bench link or air sensor. `check_signals.py` reports a line that comes back.
 
 **Found by the comparison with the pin table, 2026-12-25:** the fourth gate of the one SN74HCT08 drives the start/run offset. It sits on sheet 4, because sheet 3 is used twice. So `I_START` ends at sheet 4, and `START_5V` is new. `I_START` has 10 kΩ to ground, because a gate's input must not float when the FPGA has no supply.
 
-**`LEG_A1` and `LEG_B1` also go to the microcontroller,** 2026-12-25: it counts the commanded steps (specification, 5.1). Each through 1 kΩ of its own at the FPGA.
+**`LEG_A1` and `LEG_B1` also go to the microcontroller,** each through 1 kΩ of its own at the FPGA. **Unused since 2026-12-27:** the count of commanded steps is dropped. To go at the next change of sheets 5 and 6.
 
 ## The pin plans
 `pins-microcontroller.csv` and `pins-fpga.csv`, one row for each pin, 2026-12-25. On paper; nothing is routed. The pins were chosen for the shortest ways to the parts in the placement trial, with **both chips turned by 180°**. If they are turned otherwise, only the ways get longer.

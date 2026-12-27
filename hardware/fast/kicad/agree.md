@@ -63,7 +63,7 @@ The table in full, 36 lines: `check_agree.py --table`. **No line in which only o
 | Chip | Pins on lines that count for a yes | What holds it |
 |---|---|---|
 | Microcontroller | `RUN_A`, `RUN_B`, `LIGHT`: its inputs PC1, PC2, PA11 | **68 kΩ each against 10 kΩ to ground.** With 1 kΩ, a blank FPGA and all three driven high, up to 3.6 A stood in a phase, 35 W in its pass transistor, and the light said "ready". No juice: the steps are missing |
-| Microcontroller | `LEG_A1`, `LEG_B1`: its inputs PC6, PC7, behind 1 kΩ | Not a yes. Without "run" a leg does nothing |
+| Microcontroller | `LEG_A1`, `LEG_B1`: its inputs PC6, PC7, behind 1 kΩ | Unused since 2026-12-27; to go at the next change of the sheets. Not a yes. Without "run" a leg does nothing |
 | FPGA | `PERM_MOTOR`, `PERM_READY`: its inputs 42, 40 | 33 kΩ each against two times 10 kΩ |
 | Both | No others reach a gate or the supply switch | |
 

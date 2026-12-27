@@ -14,7 +14,7 @@ Sheets: `5-fpga.kicad_sch`, `6-microcontroller.kicad_sch`, written by `../gen/ge
 | `PERM_MOTOR`, `PERM_READY` at the FPGA | 33 kΩ, 1 %, and BAT54 to its 3.3 V | 5 |
 | `NUMBER` | 1 kΩ and 2.2 kΩ to ground, 1 % | 5 |
 | The same two permissions at the microcontroller | 10 kΩ to ground each | 6 |
-| `LEG_A1`, `LEG_B1` to the microcontroller | 1 kΩ each. Drawn on sheet 6, so that no new signal name is needed. **In the layout they stand at the FPGA** | 6 |
+| `LEG_A1`, `LEG_B1` to the microcontroller | 1 kΩ each. **Unused since 2026-12-27; to go at the next change of the sheets.** Drawn on sheet 6, so that no new signal name is needed. **In the layout they stand at the FPGA** | 6 |
 | `RUN_A`, `RUN_B`, `LIGHT` at the microcontroller | **68 kΩ each, on a branch of its own:** this chip can't say the FPGA's yes, see [`agree.md`](agree.md). With 15 pF about 1 µs late [C]; the shortest step is 250 µs | 6 |
 | The buttons `PRIME`, `PURGE`, `PURGE_LATCH`, `REQ` and `FOURTH` at the microcontroller | 22 kΩ; `REQ` also 680 pF | 6 |
 | `V5P_SENSE`: is the fiber ports' 5 V there? | 47 kΩ and 2.2 kΩ, both 0.1 %, 100 nF. See below | 6 |

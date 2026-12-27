@@ -1,24 +1,26 @@
-"""After a missing dose, or a dose cut off by the supply, the pump tries again by itself,
-at growing intervals (specification, 5.2). How much can be booked as given that the
-animal didn't get, and does the kiosk's own waiting add to the pump's?
+"""After a missing dose, or a dose cut off by the supply, the pump tries again by itself:
+after 5 s, and from then on every 60 s with the FPGA loaded afresh (specification, 5.2).
+How much can be booked as given that the animal didn't get, does the kiosk's own waiting
+add to the pump's, and what does a fault cost that has passed?
 
 Steps of one event; the rules of the text, not a circuit. Times in s.
 """
 import random
 import sys
 
-STEPS = 0, 10, 20, 40, 60        # shortest time from a miss to the next light
+STEPS = 0, 60                    # shortest time from a miss to the next light
+RESTART = 50                     # after the stop, in the long wait: the FPGA is loaded afresh
 READY = 5                        # dark, quiet line, self-test: never shorter
 FORGET = 100                     # confirmed doses in a row that start the ladder again
 UL = 0.065, 0.0725               # mL per dose: likely, largest
 
 
 class Pump:
-    def __init__(self, ladder=True, stored=True, refusal_is_miss=False):
-        self.ladder, self.stored, self.refusal_is_miss = ladder, stored, refusal_is_miss
+    def __init__(self, ladder=True, stored=True, refusal_is_miss=False, fresh=True):
+        self.ladder, self.stored, self.refusal_is_miss, self.fresh = ladder, stored, refusal_is_miss, fresh
         self.t = self.ready_at = 0.0
         self.step = self.good = 0
-        self.given = self.unknown = self.refused = 0
+        self.given = self.unknown = self.refused = self.loaded = 0
         self.alert = False
 
     def miss(self, t, cut=False):
@@ -29,6 +31,8 @@ class Pump:
         wait = STEPS[min(self.step, len(STEPS) - 1)] if self.ladder else 0
         self.step += 1
         self.ready_at = t + max(READY, wait)
+        if wait > RESTART and self.fresh:
+            self.loaded += 1
 
     def ask(self, t, result):
         """One dose asked for at t. result: 'ok', 'miss', 'cut'."""
@@ -103,9 +107,31 @@ def main():
     print(f"  asks every second while the pump is dark: {e.refused} refused, {e.unknown / 8:.0f} misses an hour")
     check("a refusal is no miss", e.unknown <= p8.unknown)
 
+    print("\na fault that has passed: the longest time without juice after it, one request a second")
+    for lasts in (1, 6, 30, 300, 3600):
+        p = Pump()
+        t = 0.0
+        while p.given == 0:
+            p.ask(t, "miss" if t < lasts else "ok")
+            t += 1
+        print(f"  gone after {lasts:4d} s: juice again {t - 1 - lasts:3.0f} s later")
+        check(f"passed after {lasts}", t - 1 - lasts <= 61)
+
+    def spoilt(**k):
+        """The FPGA's loaded contents are wrong: every dose misses until it is loaded afresh."""
+        p, t = Pump(**k), 0.0
+        while p.given == 0 and t < 3600:
+            p.ask(t, "ok" if p.loaded else "miss")
+            t += 1
+        return p, t - 1
+    p, t = spoilt()
+    print(f"spoilt contents of the FPGA: juice again after {t:.0f} s, {p.unknown} doses missed")
+    check("a fresh start cures it", p.unknown == 2 and t < 70)
+
     print("\nplanted faults")
-    for name, bad in (("no growing intervals", chair(1, always, ladder=False).unknown > 2 * p1.unknown),
+    for name, bad in (("no long wait", chair(1, always, ladder=False).unknown > 2 * p1.unknown),
                       ("the step is lost with the power", chair(1, lambda n: "cut", stored=False).unknown > 2 * c.unknown),
+                      ("the FPGA isn't loaded afresh", spoilt(fresh=False)[0].given == 0),
                       ("a refusal counts as a miss", kiosk(8, 60, eager=True, refusal_is_miss=True).unknown > 2 * e.unknown)):
         print(f"  {name}: {'found' if bad else 'NOT FOUND'}")
         check(name, bad)

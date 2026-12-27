@@ -94,7 +94,7 @@ ngspice, from KiCad's own netlist. The models are our own fits to the makers' sh
 | 78 to 98 ms | about 4 to 2 V | | dips, not to 0 |
 | 100 ms and more | under 2 V | 3 A | 0 V, a clean start |
 
-**In between, 3.3 V sags without reaching 0:** gaps of 78 to 98 ms from a full pack, 43 to 62 ms from one at 10.5 V [S], with the capacitors of all sheets and every light on. With less load the window comes later: 119 to 145 and 65 to 90 ms. The FPGA then doesn't get the 200 µs at 0 V its sheet asks for. Looked at and not drawn:
+**In between, 3.3 V sags without reaching 0:** gaps of 78 to 98 ms from a full pack, 43 to 62 ms from one at 10.5 V [S], **at rest,** with the capacitors of all sheets and every light on. With less load the window comes later: 119 to 145 and 65 to 90 ms. While the motor turns it empties the 2200 µF at about 2 V per ms, and the window comes much earlier, from about 15 ms on [C, roughly]. The FPGA then doesn't get the 200 µs at 0 V its sheet asks for. Looked at and not drawn:
 | Cure | Result |
 |---|---|
 | 100 Ω from 3.3 V to ground | Window 16 instead of 20 ms; bridges 72 instead of 78 ms; 0.11 W |

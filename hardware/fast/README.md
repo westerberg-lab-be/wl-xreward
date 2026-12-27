@@ -18,7 +18,7 @@ Needs Python with numpy and numba.
 | `settle_chair.py` | Settling rule at the chair rig (rule C is the agreed one), also with a pump that is stopped for turning too far and restarted | interface 6 | 7 s |
 | `settle_kiosk.py` | The same at the kiosk; `settle_kiosk_out.txt` is the full run | interface 6 | 2 s |
 | `prime_totals.py` | PRIME and PURGE never change the four totals; a planted wrong rule is found | 4.2 | 1 s |
-| `retry_ladder.py` | New tries after missing or cut-off doses: about 4 mL an hour booked but not given if every dose misses, up to 9.9 mL (0.5 % of the record) if one in 200 does; the kiosk's wait and the pump's run side by side; three planted faults are found | 5.2 | 1 s |
+| `retry_ladder.py` | New tries after missing or cut-off doses, after 5 s and then every 60 s with a fresh FPGA: about 4 mL an hour booked but not given if every dose misses, 5.8 mL (0.6 % of the record) if one in 200 does; the kiosk's wait and the pump's run side by side; a fault that has passed costs at most 60 s; four planted faults are found | 5.2 | 1 s |
 | `fourth_fiber.py` | Old, repeated or late messages unlock nothing, and a `HELLO` only counts; four planted faults are found | 4.3.1 | 1 s |
 | `stuck_line.py` | The lock after the third stuck reward line, also with two clocks that differ, and what can reach it by accident; what stops do with the stop fiber in the reward port; five planted faults are found | 4.3.1, 5.2, 8 | 95 s |
 | `status_length.py` | The longest status line: 500 bytes, the agreed ceiling; locks, failed checks and one warning always fit complete, in at most 466; four planted faults are found | 5.4 | under 1 s |
