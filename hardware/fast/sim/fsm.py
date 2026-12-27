@@ -1,13 +1,14 @@
 """Dose logic + limiter drive + rotor, closed. Rotor physics as in the concept study (K x0.79, slow coil), 1 ohm series, limiter lag 60 us.
-Confirm at (50k - cth) steps of the ROTOR. Rest: after the 16th dose since the motor (commanded) last stood still for `still`."""
+Confirm at (50k - cth) steps of the ROTOR. Rest: after the 16th dose since the motor (commanded) last stood still for `still`.
+x0: how many steps the shaft stands off the coils' place at the start."""
 import math,numpy as np
 from numba import njit
 from drive import par,NR,ST
 @njit(cache=True)
-def pump(cmd,fs,ramp,V,Irun,Ist,tb,load,sx,zeta,R,L,Km,J,rest,nrest,still,lit,hold,qmax,cth,treset,T):
+def pump(cmd,fs,ramp,V,Irun,Ist,tb,load,sx,zeta,R,L,Km,J,rest,nrest,still,lit,hold,qmax,cth,treset,T,x0=0.):
     dt=5e-6;acc=fs/ramp;n=len(cmd)
     c=0.;v=0.;goal=0.;q=0;ci=0;taken=0;acd=0
-    th=0.;w=0.;ia=0.;ib=0.;a0=math.pi/4;t_start=-1.
+    th=x0*ST;w=0.;ia=0.;ib=0.;a0=math.pi/4;t_start=-1.
     rises=np.full(n,-1.);darks=np.full(n,-1.);at=np.full(n,-1.);nr=0;nd=0;ref=0;qm=0
     since=0;tstop=-1.;moving=False;resting=False;rend=0.;boost=-1.;lag=0.;el=0.;elm=0.;off=1.;late=0.;stall=False
     vis=2*zeta*math.sqrt(NR*Km*Irun*J);thbrk=0.
@@ -57,7 +58,7 @@ def pump(cmd,fs,ramp,V,Irun,Ist,tb,load,sx,zeta,R,L,Km,J,rest,nrest,still,lit,ho
         w=nw;th+=w*dt
         l=abs(c-th/ST)
         if l>lag:lag=l
-        if nr<n and th/ST>=50*(nr+1)-cth and c>=50*(nr+1)-1e-6: 
+        if nr<n and th/ST-x0>=50*(nr+1)-cth and c>=50*(nr+1)-1e-6:
             rises[nr]=t;nr+=1
         cur=on or abs(ia)+abs(ib)>.05
         if cur: el+=dt;off=0.
@@ -66,12 +67,12 @@ def pump(cmd,fs,ramp,V,Irun,Ist,tb,load,sx,zeta,R,L,Km,J,rest,nrest,still,lit,ho
             if off>=treset: el=0.
             elif el>0: el+=dt
         if el>elm:elm=el
-    return rises[:nr],darks[:nd],ref,qm,lag,elm,th/ST
+    return rises[:nr],darks[:nd],ref,qm,lag,elm,th/ST-x0
 P=par("22-02PD");Pf=par("22-02PD",slow=False)
-def go(cmd,rpm=250,ramp=.02,V=12.,Ir=2.5,Is=3.5,tb=None,load=.15,sx=1.,z=.05,rest=.05,nrest=16,still=.045,lit=.0225,hold=.02,qmax=15,cth=.5,treset=.015,T=None,p=P,delay=.003):
+def go(cmd,rpm=250,ramp=.02,V=12.,Ir=2.5,Is=3.5,tb=None,load=.15,sx=1.,z=.05,rest=.05,nrest=16,still=.045,lit=.0225,hold=.02,qmax=15,cth=.5,treset=.015,T=None,p=P,delay=.003,x0=0.):
     c=np.sort(np.asarray(cmd,float))+delay
     R,L,Km,J=p
-    return pump(c,rpm*200/60,ramp,V,Ir,Is,tb or ramp+.005,load,sx,z,R,L,Km,J,rest,nrest,still,lit,hold,qmax,cth,treset,T or c[-1]+1.8)
+    return pump(c,rpm*200/60,ramp,V,Ir,Is,tb or ramp+.005,load,sx,z,R,L,Km,J,rest,nrest,still,lit,hold,qmax,cth,treset,T or c[-1]+1.8,x0)
 def dl(r,d):
     k=min(len(r),len(d));return (r[:k]-d[:k])*1e3,(d[1:k]-r[:k-1])*1e3
 if __name__=="__main__":
