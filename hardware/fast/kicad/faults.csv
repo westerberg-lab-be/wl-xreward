@@ -46,8 +46,8 @@ One 3.3 V shorted to ground,+5V +3V3_FPGA +3V3_MCU,TPS7A4501@+5V,
 A pack shorted on the board,PACK_A PACK_B GATE_A GATE_B,LTC4414@PACK_A LTC4414@PACK_B SMCJ20A@PACK_A SMCJ20A@PACK_B,
 The only pack taken off,VBUS NRST,C_2200u_35V@VBUS,
 The ports' 5 V missing,+5V_PORTS V5P_SENSE,TPS7A4501@+5V_PORTS,the reading stands on sheet 6
-`+5V_STATUS` missing,STATUS_A,HFBR-1414TZ@STATUS_A,not drawn yet; its regulator and net come with sheet 7
-`+5V_STATUS` too high,STATUS_A,HFBR-1414TZ@STATUS_A,not drawn yet; no chip reads that rail
+`+5V_STATUS` missing,+5V_STATUS,TPS7A4501@+5V_STATUS,"no chip reads that rail; both status lines go silent, the pump goes on"
+`+5V_STATUS` too high,+5V_STATUS STATUS_A STATUS2_A,TPS7A4501@+5V_STATUS HFBR-1414TZ@STATUS_A HFBR-1414TZ@STATUS2_A,no chip reads that rail
 "Same, sagging, or coming and going",+5V_PORTS V5P_SENSE,HFBR-1414TZ@LIGHT_A HFBR-2412TZ@REQ_RX,
 The reading of the ports' 5 V,V5P_SENSE,STM32G081RBT6@V5P_SENSE,only a warning
 "Same, a joint of about 4 to 760 kΩ",V5P_SENSE,STM32G081RBT6@V5P_SENSE,swap the pump
@@ -55,7 +55,7 @@ The FPGA's request input open or dead,REQ_F REQ_M ACCEPTED,LCMXO2-1200HC@REQ_F R
 "The reward receiver dead, or its transistor",REQ_RX REQ,HFBR-2412TZ@REQ_RX BSS138@REQ_RX,not seen by the pump
 "One of the two pull-ups at the request line, or at PRIME",REQ BTN_PRIME,R0805_10k@REQ R0805_10k@BTN_PRIME,not seen; R701 or R702 / R808 or R809; check_ports.py wants two at each
 Both at the request line open,REQ,R0805_10k@REQ,R701 and R702: only the sender's comparison
-The chips' 5 V missing,LIGHT_GATE STATUS_GATE,R0805_10k@LIGHT_GATE R0805_10k@STATUS_GATE AO3400A@LIGHT_GATE,
+The chips' 5 V missing,LIGHT_GATE STATUS_GATE STATUS2_GATE,R0805_10k@LIGHT_GATE R0805_10k@STATUS_GATE R0805_10k@STATUS2_GATE AO3400A@LIGHT_GATE,
 A power switch half on,SLOPE_SW SLOPE_MAIN VBUS_SENSE VMOT_SENSE VPACK_A,C0603_100n_50V@SLOPE_SW C0603_100n_50V@SLOPE_MAIN,
 One of these two capacitors shorted,SLOPE_SW SLOPE_MAIN,C0603_100n_50V@SLOPE_SW C0603_100n_50V@SLOPE_MAIN,not seen
 The chips' 5 V regulator passes,V5_SENSE,TPS7A4501@+5V R0805_10k@V5_ADJ,
@@ -89,7 +89,7 @@ Power or FPGA fails between shaft and counter,VBUS_SENSE HEARTBEAT,C_2200u_35V@V
 Light output stuck on,LIGHT_OUT PERM_READY,SN74HCT08@LIGHT_OUT AO3400A@LIGHT_GATE,a shorted transistor stays on
 Light path broken,LIGHT_OUT LIGHT_GATE LIGHT_K LIGHT_A,HFBR-1414TZ@LIGHT_A R2512_33R@LIGHT_A,the pump doesn't see it
 Status path broken alone,STATUS_TX STATUS_GATE STATUS_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE,
-One of the two status ports broken alone,STATUS_TX STATUS_GATE STATUS_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE,the drawings have one status port so far; the second one comes with sheet 7
+One of the two status ports broken alone,STATUS_TX STATUS_GATE STATUS_K STATUS2_GATE STATUS2_K,HFBR-1414TZ@STATUS_A AO3400A@STATUS_GATE HFBR-1414TZ@STATUS2_A AO3400A@STATUS2_GATE,the other line goes on
 False light on the fiber,,,outside the board
 Pulse seen twice,,,outside the board
 "Request line stuck at ""request""",REQ_RX REQ REQ_F,HFBR-2412TZ@REQ_RX BSS138@REQ LCMXO2-1200HC@REQ_F,

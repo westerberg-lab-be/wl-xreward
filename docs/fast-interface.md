@@ -70,14 +70,14 @@ The pump accepts a dose late, by its safety net, if the shaft stops slightly sho
 
 ## 4. Status line
 
-**Two status ports on every pump** (the owner, 2026-12-27: "Yes, add a second port (Recommended)"). **Both send the same line at the same time.** Both status lights have a supply of their own, which no chip reads: if it fails, both lines go silent and the pump goes on. *The board's drawings show one status port so far.*
+**Two status ports on every pump** (the owner, 2026-12-27: "Yes, add a second port (Recommended)"). **Both send the same line at the same time.** Both status lights have a supply of their own, which no chip reads: if it fails, both lines go silent and the pump goes on.
 
 | Port | Chair rig | Kiosk |
 |---|---|---|
 | Status 1 | wl-sync's box | The kiosk's computer |
 | Status 2 | Straight to the experiment computer, for the watcher | Empty, with a cap on |
 
-One pin of the pump's second chip drives both. So a dead chip silences both; a fault behind the pin should silence only one. (An earlier version of this section said "sent on two fibers" while the design had one status port. That was wrong.)
+One pin of the pump's second chip drives both. So a dead chip silences both; a fault behind the pin silences only one, except a short in one port's resistor: that takes both. (An earlier version of this section said "sent on two fibers" while the design had one status port. That was wrong.)
 
 **The line begins with `XREWARD`** (decided by the owner, 2026-12-24). The slow pump keeps `JUICER`, with other fields and other meanings. **A reader of both must tell them apart by the first word,** never by the fields.
 
@@ -557,7 +557,6 @@ These four are real differences in what each project counts or records. The revi
 - The early end of a lost result (Stop, then Hello) hasn't been simulated; only the 90 s wait has.
 - All light times are to be measured on the first real board, before any animal.
 - **Not told yet, or not answered:** the rows of 2026-12-27 in section 11 that don't say "agreed"; to wl-sync and wl-xarcade all of them.
-- **The second status port:** its drawing and the front wall (4).
 
 ## 11. Changed since the three pages were agreed
 
@@ -567,7 +566,7 @@ These four are real differences in what each project counts or records. The revi
 |---|---|
 | **2026-12-27, decided by the owner ("No limit per minute at all"); the line without these fields and words agreed on paper by wl-xcon, as it reports:** the pump has no minute limit, and nothing can be set from Xcon. Gone: `limit`, `set`, `new`; `limit` and `history` in `why`; `SET`, `CONFIRM` (3, 4, 8.6) | all |
 | **2026-12-27, decided by the owner ("Drop it completely"); the line without these fields and words agreed on paper by wl-xcon, as it reports:** no "run anyway". Gone: `fail`, `force`; the failed checks in `warn`; `test`; `RUN`; the supply tests between rewards and their alert. A fault that stays: swap the pump (4.3, 5, 8.6) | all |
-| **2026-12-27, decided by the owner ("Yes, add a second port (Recommended)"):** two status ports with the same line; not drawn yet (4) | wl-xcon, wl-sync |
+| **2026-12-27, decided by the owner ("Yes, add a second port (Recommended)"):** two status ports with the same line; drawn, not built (4) | wl-xcon, wl-sync |
 | **2026-12-27, new, not told yet:** the status lights have a supply of their own, so a pump with dead ports still sends, `warn=ports`; new texts for a silent and dark pump (4.2, 4.3, 8.5) | wl-xcon, wl-sync, wl-xarcade |
 | **2026-12-27, decided by the owner, as wl-xcon reports for the details:** the watcher in Xcon (8.5) | wl-xcon, wl-xarcade |
 | **2026-12-27, agreed on paper by wl-xcon, as it reports:** at a real flood the watcher lights the stop even if `HELLO` hasn't counted, at most two tries. For tests the old rule stays. It replaces "no stop over the fiber" of 2026-12-26 (8.6) | wl-xcon |

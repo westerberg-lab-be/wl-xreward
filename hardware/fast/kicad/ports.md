@@ -9,22 +9,40 @@ Sheets: `7-fibers`, `8-encoder-buttons`, `9-sensors`, `10-speaker`, written by `
 |---|---|---|
 | Current of light and status, 43 Ω 1 %, rail 4.80 to 5.13 V | 62 to 86 mA [C] | light stated from 60 mA, 100 mA at the most [V] |
 | Heat in the 43 Ω | 0.31 W | 1 W |
-| Gate of the transmitter's transistor, on | at least 4.0 V (light), 2.77 V (status) | 48 mΩ at 2.5 V [V] |
+| Gate of the transmitter's transistor, on | at least 4.0 V (light), 2.77 V (each status light) | 48 mΩ at 2.5 V [V] |
 | Launched into 50/125 µm fiber | −19.8 to −10.8 dBm, as in the slow design: same resistor, same parts | receiver: −24 to −10 dBm [V] |
 | Request and fourth fiber, light | 0.50 V at the receiver, 0.60 V at the FPGA with its leak | below 0.8 V |
 | The same, dark, with the full 250 µA | 2.85 V | 2.38 V |
+
+**Five ports since 2026-12-27:** request, fourth fiber, light, status 1 (to the sync box) and status 2 (to the experiment computer). Both status lights send the same line from the same pin, `STATUS_TX`.
+
+### Two status lights, one signal
+Each has its own 1 kΩ, 10 kΩ, transistor and 43 Ω. They share the pin and `+5V_STATUS`, nothing else. **One fault in one branch** [C, `../gen/check_ports.py`; the transistor needs 2.5 V to conduct and is off below 0.59 V]:
+
+| In one branch | The other light |
+|---|---|
+| Its gate shorted to 0 V | Works: 2.66 V at its gate; the pin gives 3.5 mA |
+| Its gate shorted to 5 V: that light stays on | Works: 2.88 V on, 0.22 V off; the pin takes 4.8 mA. **While the microcontroller is in reset or without supply, the other light is on too** |
+| 1 kΩ or 10 kΩ open; transistor or light open; 43 Ω open | Works |
+| Transistor or light shorted | Works; the rail carries at most 206 mA |
+| **43 Ω shorted, or `+5V_STATUS` shorted or missing** | **Both dark** |
+| `STATUS_TX` itself stuck | Both the same: dark, or lit without a break |
+
+Dark or lit without a break, both readers see silence and raise their alert. The pump goes on.
 
 **Transistor AO3400A, not the BSS138:** 30 V and 4.7 A at 70 °C. The BSS138 bears 0.2 A and its resistance isn't known well enough at 3 V.
 
 ### Each 5 V missing alone
 | State | Light and status | Requests |
 |---|---|---|
-| **Chips' 5 V gone, ports' there** | **Dark.** 10 kΩ hold both gates at 11 mV; the transistor needs 0.65 V [C] | Both chips are off |
-| Ports' 5 V gone, chips' there | Dark: the transmitters have no supply. Up to 5.13 V at the gate, 12 V allowed [V] | **A receiver without supply isn't described in its sheet.** Taken as dark [A]. To be measured on the first board, also while the rail rises and falls |
+| **Chips' 5 V gone, ports' and status there** | **Dark.** 10 kΩ hold all three gates at 11 mV; the transistor needs 0.65 V [C] | Both chips are off |
+| Ports' 5 V gone, chips' there | Light dark, both status lights go on: they have their own supply. A transmitter without supply is dark. Up to 5.13 V at the gate, 12 V allowed [V] | **A receiver without supply isn't described in its sheet.** Taken as dark [A]. To be measured on the first board, also while the rail rises and falls |
 | **16.8 V on the ports' rail, chips' 5 V gone** | Dark, 11 mV as above; 16.8 V across the transistor, 30 V allowed | Both chips are off |
 | 16.8 V on the ports' rail, chips working | See below | The line stays at 3.4 V or below |
 
 **16.8 V on the ports' rail and the light.** The LED then gets about 0.35 A, three and a half times its limit, and the 43 Ω about 5 W instead of 1 W. **Both break, and the resistor can burn.** The transistor doesn't: it carries that current, bears the voltage, and nothing leads from that rail to its gate. So it still turns the light off when the chips say so.
+
+**The same on `+5V_STATUS`** (its regulator shorted through): each status light and its 43 Ω see the same 0.35 A and 5 W, but only while lit, so in the 0 bits. Both can break, and a resistor can burn if its light is stuck on. The transistors bear it, and nothing leads to the microcontroller's pin but the gates [C]. **No chip notices, because nothing reads this rail.** Outside it is silence or a spoilt line at both readers, who raise their alert; the pump and its limits don't depend on it.
 
 **The rule, decided 2026-12-25:** `V5P_SENSE` (47 and 2.2 kΩ, both 0.1 %) at 6 to 20 V on the rail: light and status go dark within 100 ms and stay dark. Above 20 V it can't be true (2.2 kΩ open reads full scale): only the warning `ports`, so a wrong reading doesn't darken a healthy pump. A transmitter's transistor shorted as well would be a second fault.
 
@@ -151,7 +169,7 @@ The float's wire does the first; its 0 V reads "juice there".
 - **For the build:** this cable apart from all others, its two wires twisted, a sleeve on each lug of the button.
 
 ## What the script checks
-Parts and connections against a list written by hand; current and gate levels; both rails missing; both receivers and all buttons at 5 and 16.8 V; low and high levels; temperature; every wire shorted; plugs exchanged. **Not in it: burning clamps;** those cells are argued. **`--selftest` plants 25 faults; each is found.**
+Parts and connections against a list written by hand; current and gate levels; both rails missing; both receivers and all buttons at 5 and 16.8 V; low and high levels; temperature; every wire shorted; plugs exchanged. **Not in it: burning clamps;** those cells are argued. **`--selftest` plants 30 faults; each is found.**
 
 ## For the first board
 1. What a receiver reads without its 5 V, while it rises and falls, slowly and fast, and while it flickers: no light for 3 ms.

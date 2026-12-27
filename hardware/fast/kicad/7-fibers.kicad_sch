@@ -3898,7 +3898,7 @@
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 	)
-	(text "Status line, 115200 baud"
+	(text "Status 1, to the sync box: the status line, 115200 baud"
 		(at 17.779999999999998 181.61 0)
 		(effects (font (size 1.778 1.778)) (justify left))
 		(uuid "7ebe12bf-2d66-54f2-9283-51ed08861a78")
@@ -4311,7 +4311,7 @@
 			)
 		)
 	)
-	(global_label "+5V_PORTS"
+	(global_label "+5V_STATUS"
 		(shape bidirectional)
 		(at 170.18 199.39 90)
 		(effects (font (size 1.27 1.27)) (justify left))
@@ -4386,7 +4386,7 @@
 			)
 		)
 	)
-	(global_label "+5V_PORTS"
+	(global_label "+5V_STATUS"
 		(shape bidirectional)
 		(at 182.88 199.39 90)
 		(effects (font (size 1.27 1.27)) (justify left))
@@ -4470,7 +4470,7 @@
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 	)
-	(text "For all four ports"
+	(text "For the light and both receivers"
 		(at 17.779999999999998 234.95000000000002 0)
 		(effects (font (size 1.778 1.778)) (justify left))
 		(uuid "5f18b842-45a4-5943-89fa-f3f2348abd3b")
@@ -4625,20 +4625,683 @@
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 	)
-	(text "The ports' 5 V reaches the chips nowhere but at REQ_RX, FOURTH_RX and FOURTH_LINK, and there the two BSS138 stand between."
-		(at 17.779999999999998 287.02000000000004 0)
-		(effects (font (size 1.524 1.524)) (justify left))
+	(text "Status 2, to the experiment computer: the same line. Nothing is shared with status 1 but the signal and the supply"
+		(at 17.779999999999998 288.29 0)
+		(effects (font (size 1.778 1.778)) (justify left))
 		(uuid "48e4bb16-8658-5c3d-9283-6f08d82254fe")
 	)
-	(text "Layout: the two 2 kohm at REQ apart from each other, each with its own copper to the line and to 3.3 V. One open joint must not leave the line floating."
-		(at 17.779999999999998 289.56000000000006 0)
+	(symbol
+		(lib_id "wl-fast:R0805_10k")
+		(at 27.94 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d330dff6-9b2b-5162-9861-4c3860f43496")
+		(property "Reference" "R710"
+			(at 30.48 308.61 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "1k"
+			(at 30.48 311.15 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "1k, 0805, Yageo RC series"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Yageo"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "RC0805FR-071KL"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "311-1.00KCRCT-ND"
+			(at 27.94 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "35de7eb2-c761-516e-aa4e-d0493e1cec5f"))
+		(pin "2" (uuid "92f62873-f24a-5e9a-801a-ba5a21f4b54a"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "R710") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "STATUS_TX"
+		(shape bidirectional)
+		(at 27.94 306.07 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "96628d49-1cb6-550c-81ef-97cbe3eb13e2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 27.94 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "STATUS2_GATE"
+		(shape bidirectional)
+		(at 27.94 313.69 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "3823f0f4-46cd-5a6d-96c7-fda5d39237b4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 27.94 313.69 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(symbol
+		(lib_id "wl-fast:R0805_10k")
+		(at 40.64 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ee1b3cb7-6848-5e4e-af70-6a077cc12d91")
+		(property "Reference" "R711"
+			(at 43.18 308.61 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "10k"
+			(at 43.18 311.15 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "10 kohm, 1 %, 0805; other values are the same series, RC0805FR-07...L"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Yageo"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "RC0805FR-0710KL"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "311-10.0KCRCT-ND"
+			(at 40.64 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "d22f0aac-b252-5c11-a349-b271aedbae1d"))
+		(pin "2" (uuid "93b5e576-3854-5c23-af20-9be6550d2bdb"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "R711") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "STATUS2_GATE"
+		(shape bidirectional)
+		(at 40.64 306.07 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "c0afd7f3-7684-5131-868e-91348478f58c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 40.64 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 40.64 313.69 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "0d9e4c29-78c7-59ee-85a8-882f80c98091")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 40.64 313.69 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(symbol
+		(lib_id "wl-fast:AO3400A")
+		(at 81.28 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "fb2817f3-1010-5031-bd03-327b0a1c70d6")
+		(property "Reference" "Q705"
+			(at 86.36 304.8 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "AO3400A"
+			(at 86.36 307.34 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/1133/AO3400A_ds.pdf"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "N-channel MOSFET, 30 V, 5.7 A, 48 mohm at 2.5 V, SOT-23"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Alpha & Omega"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "AO3400A"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "785-1000-1-ND"
+			(at 81.28 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "c7c12b38-1c52-5e8a-9cd1-2864e0d788ba"))
+		(pin "2" (uuid "720d785e-da5d-56ff-a0bd-fac05aa0ef3e"))
+		(pin "3" (uuid "17debfc8-77e8-5f42-be6a-05044d838417"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "Q705") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "STATUS2_GATE"
+		(shape bidirectional)
+		(at 76.2 309.88 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "d8fe81dd-2e60-51f0-96c9-01757a1521f1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.2 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 83.82 314.96 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "bf3d77ab-501c-5738-9163-d3e21ffe79ef")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 83.82 314.96 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "STATUS2_K"
+		(shape bidirectional)
+		(at 83.82 304.8 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "2efa2c46-7171-5159-8624-83fd88375c56")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 83.82 304.8 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(symbol
+		(lib_id "wl-fast:HFBR-1414TZ")
+		(at 134.62 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b7bdf951-1efd-5ee6-ba5f-d0231f26fc54")
+		(property "Reference" "U705"
+			(at 132.08 298.45 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "HFBR-1414TZ"
+			(at 132.08 300.99 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "wl-fast:Broadcom_HFBR-x41xTZ_ST_Threaded_Drill1.15mm"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://docs.broadcom.com/docs/AV02-0176EN"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "Fiber transmitter, 820 nm, threaded ST"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Broadcom"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "HFBR-1414TZ"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "516-2039-ND"
+			(at 134.62 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "2" (uuid "6eaf950c-d17c-500b-a12e-83252bfe9782"))
+		(pin "6" (uuid "99da1878-6dc4-54fd-9409-6dc6aa3db59d"))
+		(pin "7" (uuid "f7ea6d40-0cc7-5476-ba21-f01e16aa562e"))
+		(pin "1" (uuid "0a4a5a5b-bff3-5bba-be2a-73ebda948874"))
+		(pin "3" (uuid "8fe50ee6-82fb-5dc1-941d-f0e305dcef40"))
+		(pin "4" (uuid "fd60841f-5ed2-5684-9fbc-6c34e5735d4d"))
+		(pin "5" (uuid "56269efb-8c37-5ee9-9f36-d8e579331f56"))
+		(pin "8" (uuid "5a2612a1-fe88-5300-a2b3-648bff07d3bc"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "U705") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "STATUS2_A"
+		(shape bidirectional)
+		(at 123.19 306.07 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "1334a819-b2bb-57a0-bef8-e463ee709ae6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 123.19 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "STATUS2_A"
+		(shape bidirectional)
+		(at 123.19 308.61 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "f475fe24-758b-5bc6-abdc-cad1936420ab")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 123.19 308.61 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "STATUS2_A"
+		(shape bidirectional)
+		(at 123.19 311.15 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "6cdab4df-f2c6-57da-9b5c-91c6eb419482")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 123.19 311.15 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(no_connect
+		(at 123.19 313.69)
+		(uuid "5c12a727-fb65-5db5-9930-a9150ae8c7a6")
+	)
+	(global_label "STATUS2_K"
+		(shape bidirectional)
+		(at 146.05 306.07 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "60140f74-81ae-5410-b025-dad7ced80cbb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 146.05 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(no_connect
+		(at 146.05 308.61)
+		(uuid "b51e5299-2784-5f9c-b046-5a3897f0f2e7")
+	)
+	(no_connect
+		(at 146.05 311.15)
+		(uuid "9e0eaad3-b885-5bad-8888-2d3b9ab96b85")
+	)
+	(no_connect
+		(at 146.05 313.69)
+		(uuid "91827d07-aa0a-5f1c-9714-86129226d848")
+	)
+	(symbol
+		(lib_id "wl-fast:R2512_33R")
+		(at 170.18 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2ac574c7-1a85-5a71-8992-f94716a0690f")
+		(property "Reference" "R712"
+			(at 172.72 308.61 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "43"
+			(at 172.72 311.15 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "43, 2512, Yageo RC series"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Yageo"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "RC2512FK-0743RL"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "13-RC2512FK-0743RLCT-ND"
+			(at 170.18 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "8ac94eb2-4f9b-50e2-926d-577c6c461eee"))
+		(pin "2" (uuid "47a33d62-bb7c-57cb-9aca-52db3ddc5666"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "R712") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V_STATUS"
+		(shape bidirectional)
+		(at 170.18 306.07 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "0f53387a-eb03-57fb-9ba5-003d38207c99")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.18 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "STATUS2_A"
+		(shape bidirectional)
+		(at 170.18 313.69 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "ad3cc320-48f8-5ebe-bc25-a7c5054e095d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.18 313.69 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(symbol
+		(lib_id "wl-fast:C0603_100n_50V")
+		(at 182.88 309.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a0986d0e-2513-55f9-9e28-5466fb141a9e")
+		(property "Reference" "C707"
+			(at 185.42 308.61 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "100n"
+			(at 185.42 311.15 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GCM188R71H104KA57-01A-EN_PDF_CERAMICCAPACITORSMD"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "100 nF, 50 V, X7R, 0603"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Murata"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "GCM188R71H104KA57D"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "490-4779-1-ND"
+			(at 182.88 309.88 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "9bec56f2-9db4-569e-9aa4-96621e4bb226"))
+		(pin "2" (uuid "3dcdbcaa-721d-51e1-aefa-4455bbdf1ed8"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "C707") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V_STATUS"
+		(shape bidirectional)
+		(at 182.88 306.07 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "91fb71e4-efd2-5a74-88a9-6be84357387e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 182.88 306.07 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 182.88 313.69 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "d7a5f82c-97e4-5e55-bd49-033550e90177")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 182.88 313.69 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(text "For both status lights, one beside each"
+		(at 17.779999999999998 341.63000000000005 0)
+		(effects (font (size 1.778 1.778)) (justify left))
+		(uuid "2f5a2b18-faf6-5d41-a18a-c0e2cdf1887e")
+	)
+	(symbol
+		(lib_id "wl-fast:C0805_10u_25V")
+		(at 27.94 363.22 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "72e56ea9-25cb-5945-9284-463ea2d65834")
+		(property "Reference" "C708"
+			(at 30.48 361.95 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "10u"
+			(at 30.48 364.49 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "10 uF, 25 V, X5R, 0805"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Murata"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "GRM21BR61E106KA73L"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "490-5523-1-ND"
+			(at 27.94 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "d794ebde-bb5a-5e93-a677-1f376237c6bf"))
+		(pin "2" (uuid "b616f6cc-c136-579e-b121-0cb69fe4f732"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "C708") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V_STATUS"
+		(shape bidirectional)
+		(at 27.94 359.41 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "83a5926c-ce5e-5d7a-b33a-5e5c02a1783d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 27.94 359.41 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 27.94 367.03 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "16b07631-56b9-5eab-83c4-8ca269c04e58")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 27.94 367.03 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(symbol
+		(lib_id "wl-fast:C0805_10u_25V")
+		(at 43.18 363.22 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7eb83bd4-0f58-5f9b-8669-203fd66c0f49")
+		(property "Reference" "C709"
+			(at 45.72 361.95 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Value" "10u"
+			(at 45.72 364.49 0)
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Description" "10 uF, 25 V, X5R, 0805"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Manufacturer" "Murata"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "MPN" "GRM21BR61E106KA73L"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier" "DigiKey"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Supplier PN" "490-5523-1-ND"
+			(at 43.18 363.22 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "c71a3512-772f-553a-aa82-89b861a0003c"))
+		(pin "2" (uuid "19243d2a-89a6-51de-b559-455977da49e0"))
+		(instances
+			(project "fast"
+				(path "/042f36ce-a64b-5f67-a8bc-4f3b1e9def85/a61f1918-a847-5428-9c27-58dbfdfbb3cd"
+					(reference "C709") (unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V_STATUS"
+		(shape bidirectional)
+		(at 43.18 359.41 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "fd4efea3-8ab7-575f-8ef9-54b354a43ba5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 43.18 359.41 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(global_label "GND"
+		(shape bidirectional)
+		(at 43.18 367.03 270)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "4233fb5c-96c6-50c9-8573-890b7a68094d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 43.18 367.03 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+	)
+	(text "The ports' 5 V reaches the chips nowhere but at REQ_RX, FOURTH_RX and FOURTH_LINK, and there the two BSS138 stand between."
+		(at 17.779999999999998 393.70000000000005 0)
 		(effects (font (size 1.524 1.524)) (justify left))
-		(uuid "35de7eb2-c761-516e-aa4e-d0493e1cec5f")
+		(uuid "974be339-2ee1-5540-a1cd-4df8890eb927")
+	)
+	(text "Layout: the two 2 kohm at REQ apart from each other, each with its own copper to the line and to 3.3 V. One open joint must not leave the line floating."
+		(at 17.779999999999998 396.24000000000007 0)
+		(effects (font (size 1.524 1.524)) (justify left))
+		(uuid "b95f7e1b-3d5d-5c55-b1f3-1bf659d5ac20")
 	)
 	(text "43 ohm, 1 W: 62 to 86 mA. The sheet of the transmitter states its light from 60 mA and allows 100 mA."
-		(at 17.779999999999998 292.1 0)
+		(at 17.779999999999998 398.78000000000003 0)
 		(effects (font (size 1.524 1.524)) (justify left))
-		(uuid "92f62873-f24a-5e9a-801a-ba5a21f4b54a")
+		(uuid "c23bb2b6-c058-5684-b79c-ac79609e63bb")
 	)
 	(embedded_fonts no)
 )

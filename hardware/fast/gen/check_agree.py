@@ -33,7 +33,7 @@ FPGA, MCU, ANYTHING = "LCMXO2-1200HC", "STM32G081RBT6", {"all pins high", "3.3 V
 ANSWER = {FPGA: {"RUN_A_F", "RUN_B_F", "LIGHT_F", "I_START_F"}, MCU: {"PERM_MOTOR", "PERM_READY"}}  # what "yes" and "no" set
 # what a chip drives in use besides its answer: either level, so the worse one
 OTHER = {FPGA: {"HEARTBEAT_F", "READY_F", "FRAME_F", "ACCEPTED_F", "LEG_A1", "LEG_A2", "LEG_B1", "LEG_B2"}, MCU: {"NUMBER", "STATUS_TX", "RESTART_GATE", "TONE", "MEM_CS", "MEM_SCK", "MEM_MOSI"}}
-FIXED = {"GND": 0, "NC": 0, "+5V": 5, "+5V_PORTS": 5, "+9V": 9, "VMOT": 16.8, "VBUS": 16.8}
+FIXED = {"GND": 0, "NC": 0, "+5V": 5, "+5V_PORTS": 5, "+5V_STATUS": 5, "+9V": 9, "VMOT": 16.8, "VBUS": 16.8}
 SAYS_YES = {"yes", "all pins high", "3.3 V at 5 V, all pins high"}
 
 

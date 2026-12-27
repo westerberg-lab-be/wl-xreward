@@ -26,12 +26,12 @@ item,per_juicer,maker,order_number,supplier,supplier_number,chosen_in,note
 "Contacts PH",5,JST,SPH-002T-P0.5S,DigiKey,455-1127-100-ND,sheet 8,"strip of 100"
 "Housing for the temperature sensor",1,JST,PHDR-08VS,DigiKey,455-2265-ND,sheet 9,
 "Contacts PHD",2,JST,SPHD-002T-P0.5,DigiKey,455-1313-100-ND,sheet 9,"strip of 100; a sleeve over the lead before crimping"
-"Nuts for the fiber ports",4,C&K,472706201,DigiKey,CKN1828-ND,slow design,"one more than there, for the fourth port; wall and nut together at most 5.1 mm"
+"Nuts for the fiber ports",5,C&K,472706201,DigiKey,CKN1828-ND,slow design,"two more than there, for the fourth port and status 2; wall and nut together at most 5.1 mm"
 "Metal cap for the reward port",1,L-com,DSTCP-RSTADPTN,DigiKey,5073-DSTCP-RSTADPTN-ND,slow design,"stops room light when no fiber is in"
 "Metal cap for the fourth port",1,L-com,DSTCP-RSTADPTN,DigiKey,5073-DSTCP-RSTADPTN-ND,as the reward port,"a receiver too"
-"Dust caps for witness and status",2,Essentra,EFA02-43-002,DigiKey,EFA02-43-002-ND,slow design,
+"Dust caps for witness, status 1 and status 2",3,Essentra,EFA02-43-002,DigiKey,EFA02-43-002-ND,slow design,
 "Feedthroughs for the packs' wires",4,CTS (Tusonix),4400-093LF,DigiKey,410-1164-ND,slow design,"open: 10 A part at up to 9 A; not decided for the fast pump"
 "Insulated feet, nylon M4 x 20",4,Keystone,25534,DigiKey,36-25534-ND,slow design,"open: weight and size of this box not checked"
-"Fiber cables ST to ST",4,not chosen,,site,,ports.md,"50/125 um only (OM2 to OM4); 2.7 dB for length and plugs together at the far end. Never 62.5/125"
+"Fiber cables ST to ST",5,not chosen,,site,,ports.md,"50/125 um only (OM2 to OM4); 2.7 dB for length and plugs together at the far end. Never 62.5/125"
 "Packs PB-S98S, plates, holders for the pack fuses, charger",0,not chosen,,,,specification 13,"not in the total there either"
 "Heat bracket, wall, shaft adapter, motor block, pack carrier, insulating sheets, screws, wire",0,own parts,,,,specification 9,"need drawings or a list first"
