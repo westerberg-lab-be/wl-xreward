@@ -210,7 +210,7 @@ XREWARD pump=9F3A61C4 seq=1043 armed=1 why=none warn=none vbat=15.21 packs=15.21
 
 - **The 5 s come back after 100 confirmed doses in a row, or when somebody holds CLEAR.** Until then `warn=miss` stands, through every light and restart.
 - **60 s from the first time on** after `logic`, after the dose logic's own supply was out, and after a stop because the pump turned too far during a reward (8.5). CLEAR doesn't shorten these.
-- **Before every try that comes after 60 s the pump restarts its motor chip, 50 s after the stop, or at once if the chip gives no sign of life** (after a PRIME or PURGE that still runs then, right behind it; the light comes that much later). **So `fboot` and `conf` rise by one, and a new chain begins** (6). The cut reward has settled by then. This holds for missing doses and failed checks too, not only for `moved` (new, 2026-12-27, not told yet).
+- **Before every try that comes after 60 s the pump restarts its motor chip, 50 s after the stop, or at once if the chip gives no sign of life** (after a PRIME or PURGE that still runs then, right behind it; the light comes that much later). **So `fboot` and `conf` rise by one, and a new chain begins** (6). The cut reward has settled by then. This holds for missing doses and failed checks too, not only for `moved` (new, 2026-12-27; section 11).
 - **A dose cut off by the supply** is treated the same way, with `cuts` beside `miss`. After a first power cut the pump starts at once.
 - Only a dose that had started counts as a miss. **A refused request is no miss, and waiting is none.**
 - **The reward ends at the missing dose, as "unknown".** Don't send the rest when the light returns.
@@ -569,7 +569,7 @@ These four are real differences in what each project counts or records. The revi
 - A maximum delay and a running count for the sync box's staff doses at the chair rig (between wl-xcon and wl-sync).
 - The early end of a lost result (Stop, then Hello) hasn't been simulated; only the 90 s wait has.
 - All light times are to be measured on the first real board, before any animal.
-- **Not told yet, or not answered:** the rows of 2026-12-27 in section 11 that say so, all of them for wl-xarcade.
+- **Told, not answered yet:** the rows of 2026-12-27 in section 11 that say so, all of them for wl-xarcade.
 
 ## 11. Changed since the three pages were agreed
 
@@ -582,13 +582,13 @@ These four are real differences in what each project counts or records. The revi
 | **2026-12-27, decided by the owner ("No limit per minute at all"); the line without these fields and words agreed on paper by wl-xcon, as it reports:** the pump has no minute limit, and nothing can be set from Xcon. Gone: `limit`, `set`, `new`; `limit` and `history` in `why`; `SET`, `CONFIRM` (3, 4, 8.6) | all |
 | **2026-12-27, decided by the owner ("Drop it completely"); the line without these fields and words agreed on paper by wl-xcon, as it reports:** no "run anyway". Gone: `fail`, `force`; the failed checks in `warn`; `test`; `RUN`; the supply tests between rewards and their alert. A fault that stays: swap the pump (4.3, 5, 8.6) | all |
 | **2026-12-27, decided by the owner ("Yes, add a second port (Recommended)"):** two status ports with the same line; drawn, not built (4). Agreed on paper by wl-xcon, as it reports | wl-xcon, wl-sync |
-| **2026-12-27, new, agreed on paper by wl-xcon, as it reports; not told yet to wl-xarcade:** the status lights have a supply of their own, so a pump with dead ports still sends, `warn=ports`; new texts for a silent and dark pump (4.2, 4.3, 8.5) | wl-xcon, wl-sync, wl-xarcade |
+| **2026-12-27, new, agreed on paper by wl-xcon, as it reports; told to wl-xarcade, not answered yet:** the status lights have a supply of their own, so a pump with dead ports still sends, `warn=ports`; new texts for a silent and dark pump (4.2, 4.3, 8.5) | wl-xcon, wl-sync, wl-xarcade |
 | **2026-12-27, decided by the owner, as wl-xcon reports for the details:** the watcher in Xcon (8.5) | wl-xcon, wl-xarcade |
 | **2026-12-27, agreed on paper by wl-xcon, as it reports:** at a real flood the watcher lights the stop even if `HELLO` hasn't counted, at most two tries. For tests the old rule stays. It replaces "no stop over the fiber" of 2026-12-26 (8.6) | wl-xcon |
 | **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** the whole new line, with the fields `pump=` and `src=` right after `XREWARD` (4) | all |
 | **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** a short stop shows `why=stop` with `lock=0` (4.3, 8.6). A reader that waits for a lasting stop asks for the `lock` number too | wl-xcon, wl-sync, wl-xarcade |
 | **2026-12-27, decided by the owner, as wl-xcon reports ("No, only alert"):** rewards go on although `HELLO` wasn't counted. It replaces the rule of 2026-12-26 below (8.6) | wl-xcon, wl-xarcade |
-| **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** the rule for a reward cut across a change of `fboot`: what is open is unknown and counts as given; the pump restarts its motor chip 50 s after the stop, so that the cut reward settles first (6.2, 8.5). **Always 60 s from such a stop to the next light** (5): agreed on paper by wl-xcon, as it reports; not told yet to wl-xarcade | wl-xcon, wl-sync, wl-xarcade |
+| **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** the rule for a reward cut across a change of `fboot`: what is open is unknown and counts as given; the pump restarts its motor chip 50 s after the stop, so that the cut reward settles first (6.2, 8.5). **Always 60 s from such a stop to the next light** (5): agreed on paper by wl-xcon, as it reports; told to wl-xarcade, not answered yet | wl-xcon, wl-sync, wl-xarcade |
 | **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** two missing doses in a row no longer bring `encoder` (4.3, 5) | wl-xcon, wl-sync |
 | **2026-12-27, new, agreed on paper by wl-xcon, as it reports:** "swap the pump" instead of "use the slow pump" in the staff texts (4.3, 8.5) | wl-xcon |
 | **2026-12-25, new, decided by the owner, agreed on paper by wl-xcon, wl-sync and wl-xarcade, 2026-12-25; the kiosk needs a new kind of request, whose design goes to the owner first:** an alert for "ready but dark": light dark for 3 s while every line says `armed=1`. **Rewards go on by the totals,** one at a time; until your programs can do that they stop and alert (8.5) | wl-xcon, wl-sync, wl-xarcade |
