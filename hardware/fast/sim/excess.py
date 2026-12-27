@@ -3,8 +3,9 @@
 Three parts, none of them a measurement:
 1. The motor model of fsm.py: how far a healthy shaft, and the healthy count at the legs, get from
    50 steps for each confirmed dose, over thousands of doses and without ever being cleared.
-2. The rule itself, dose by dose, for hours: trigger at 25, stop with coasting, ALIGN, the sum of
-   10 minutes, the lock, and the word `encoder` if the count at the legs says the motor was right.
+2. The rule itself, dose by dose, for hours: at 25 steps a stop with coasting, a new try through ALIGN
+   after 5, 10, 20, 40, then 60 s. It never locks. The first step comes back after 100 confirmed doses in
+   a row and 10 minutes without such a stop. `encoder` if the count at the legs says the motor was right.
 3. The own volume count: how much a healthy pump at its limit turns in 60 s.
 Pushed by 3, 1 or 0 steps either way, because in this model a dose that starts about 1.3 to 2.2 steps
 off can lose four steps. That is a missing dose, which leads to ALIGN, and no surplus.
@@ -20,9 +21,10 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from drive import par  # noqa: E402
 
-LIMIT, LOCK, WITNESS, CLEAR = 25, 50, 10, 6
+LIMIT, LOCK, WITNESS, CLEAR = 25, 50, 10, 6      # LOCK: only what must not be reached
 ML = 0.0652 / 50                 # one step
 TRIES = (5, 10, 20, 40, 60)      # s until the next try
+QUIET = 600                      # s without a stop before the first step comes back
 SOURCE = (pathlib.Path(__file__).parent / "fsm.py").read_text().split("P=par(")[0]
 
 
@@ -98,66 +100,87 @@ def healthy():
     return worst, low, legs, refused, doses
 
 
-Result = collections.namedtuple("Result", "found lock encoder until_lock per_hour total stops doses most")
+Result = collections.namedtuple("Result", "found encoder stops worst per_hour total stop stretch minute doses most")
 
 
-def rule(n, gap, over=0., wrong=0., hours=4., coast=11., legs="good", clear=None, witness=True, states=True, seed=1, pace=.0708):
+def rule(n, gap, over=0., wrong=0., hours=3., pace=.0708, coast=11., limit=275, legs="good", clear=None,
+         witness=True, states=True, quiet=QUIET, tries=TRIES, on=None, seed=1):
     """Rewards of n doses, `gap` s after each. over: steps too many in each dose. wrong: steps that the
     microcontroller's encoder reads too many in each dose. legs: "good"; "stuck", 25 of 50 steps; "both", the
-    surplus comes from both phases switched at once, which the count misses, but the leg states don't. clear: "all" or "negative" at each rest (planted)."""
+    surplus comes from both phases switched at once, which the count misses, but the leg states don't.
+    on: the fault lasts this many s, then stays away until the first step has come back, and comes again.
+    clear: "all" or "negative" at each rest; witness, states, quiet, tries: planted faults.
+    worst: mL in the worst 60 minutes. stop: most mL from one ALIGN to the next. stretch: most steps above
+    what was asked from one rest to the next, coasting included. minute: most doses turned in 60 s."""
     r = np.random.default_rng(seed)
     t = 0.
     real = extra = read = 0.                   # surplus of the shaft since ALIGN; in all; what the encoder adds
-    base = 0.
+    base = begun = inside = 0.
     most = -99.
     count = since = step = fitted = stops = encoder = doses = 0
-    found = None
-    window = collections.deque()
+    stop = stretch = minute = 0.
+    found, last, until = None, -1e9, on
+    asked, made, gone = collections.deque(), collections.deque(), []
     while t < hours * 3600:
+        while asked and asked[0] <= t - 60:
+            asked.popleft()
+        if len(asked) + n > limit:                                # the sender keeps the limit
+            t = asked[len(asked) + n - limit - 1] + 60 + 1e-6
+            continue
         shut = False
         for k in range(n):
             if k == 0:                         # at rest: the shaft may be up to 3 steps off
-                rest = real + read + r.uniform(-3, 3)
+                drift = r.uniform(-3, 3)
+                rest = real + read + drift
+                begun = min(drift, 0.) + real
                 if clear == "all" or (clear == "negative" and rest - base < 0):
                     base = rest
+            asked.append(t)
             t += pace
             doses += 1
             since += 1
-            turned = min(over, max(LIMIT + base - real - read, 0.))     # above the open dose: seen at the step itself
+            if on and t > until and step == 0:
+                until = t + on
+            # above the open dose: seen at the step itself
+            turned = min(over, max(LIMIT + base - real - read, 0.)) if not on or t <= until else 0.
             real += turned
-            extra += turned
             read += wrong
             light = count                                         # the legs at the last light
             count = {"good": real, "stuck": -25. * since, "both": 0.}[legs] + r.uniform(-1, 1)
             fits = legs != "both" or real == 0. or not states     # count and leg states since ALIGN
             seen = real + read - base + r.uniform(-1, 2)          # reading delay and encoder error
             most = max(most, seen)
-            if real + read - base < LIMIT and seen < LIMIT:
+            shut = real + read - base >= LIMIT or seen >= LIMIT
+            more = turned + (coast if shut else 0.)
+            extra += more
+            gone.append((t, more))
+            made.append((t, 50 + more))
+            inside += 50 + more
+            while made[0][0] <= t - 60:
+                inside -= made.popleft()[1]
+            minute = max(minute, inside / 50)
+            stop = max(stop, real + (coast if shut else 0.))
+            stretch = max(stretch, real - begun + (coast if shut else 0.))
+            if not shut:
                 fitted += 1
-                if fitted >= 100:
+                if fitted >= 100 and t - last > quiet:
                     step = 0
                 continue
             stops += 1
             found = t if found is None else found
-            fitted = 0
-            if witness and fits and since > 1 and abs(light) <= WITNESS and count <= WITNESS:
-                encoder += 1
-            else:
-                extra += coast
-                window.append((t, max(seen, LIMIT) + coast, real + coast))
-                while window[0][0] < t - 600:
-                    window.popleft()
-                if sum(w[1] for w in window) >= LOCK:
-                    return Result(found, t, encoder, sum(w[2] for w in window) * ML, None, extra * ML, stops, doses, most)
-            t += TRIES[step]
-            step = min(step + 1, 4)
+            fitted, last = 0, t
+            encoder += bool(witness and fits and since > 1 and abs(light) <= WITNESS and count <= WITNESS)
+            t += tries[step]
+            step = min(step + 1, len(tries) - 1)
             real = read = base = count = 0.                               # ALIGN
             since = 0
-            shut = True
             break
         if not shut:
             t += gap
-    return Result(found, None, encoder, None, extra * ML / (t / 3600), extra * ML, stops, doses, most)
+    at, much = (np.array(v) for v in zip(*gone))
+    total = np.concatenate([[0.], np.cumsum(much)])
+    worst = max(total[np.searchsorted(at, at + 3600, "left")] - total[:-1])
+    return Result(found, encoder, stops, worst * ML, extra * ML / (t / 3600), extra * ML, stop * ML, stretch, minute, doses, most)
 
 
 def turned_in_a_minute(limit):
@@ -219,47 +242,56 @@ def main():
         want(f"rewards of {n}, {gap} s between: {sum(g.doses for g in got)} doses, stops {sum(g.stops for g in got)}",
              not any(g.stops for g in got) and max(g.most for g in got) < 2.01)
 
-    print("The rule against a pump that turns too far:")
-    for n, gap in ((1, 3.), (1, .15), (3, 3.), (21, 4.5), (255, 40.)):
+    print("The rule against a pump that turns too far, nobody reacts, 3 h:")
+    busy = (1, 3.), (1, .15), (3, 1.), (3, 3.), (15, 3.), (21, 4.5), (137, 10.), (255, 40.)
+    for n, gap in busy:
         for over in (1., .1):
             g = rule(n, gap, over)
-            amount = f"{g.until_lock:.2f} mL" if g.lock else f"{g.per_hour:.2f} mL an hour"
-            want(f"rewards of {n}, {gap} s between, {over} step too many a dose: first stop after {g.found or 0:.0f} s, "
-                 f"{'locked after %.0f s, ' % g.lock if g.lock else 'not locked, '}{amount}", g.found)
+            want(f"rewards of {n}, {gap} s between, {over} step too many a dose: first stop after {(g.found or 0) / 60:.1f} min, "
+                 f"{g.stops} stops, {g.stop:.3f} mL at a stop, {g.worst:.2f} mL in the worst hour, {g.total:.1f} mL in all, "
+                 f"{100 * g.doses / rule(n, gap).doses:.0f} % of the doses", g.found)
+    faults = [(n, gap, float(o)) for n, gap in busy for o in np.geomspace(.02, 49, 40)]
     r = np.random.default_rng(3)
-    lock, hour = [], []
-    for i in range(3000):
-        n = int(r.choice([1, 3, 21, 137, 255]))
-        g = rule(n, float(r.uniform(.15, 60)), float(10 ** r.uniform(-2.5, 1.69)), hours=4, coast=15., seed=i)
-        (lock if g.lock else hour).append(g.until_lock if g.lock else g.per_hour)
-    want(f"3000 random faults, coasting 15: {len(lock)} lock, after at most {max(lock):.2f} mL in 10 minutes; "
-         f"the others at most {max(hour):.2f} mL an hour", max(lock) < .16 and max(hour) < .45)
+    faults += [(int(r.choice([1, 3, 21, 137, 255])), float(r.uniform(.15, 60)), float(10 ** r.uniform(-2.5, 1.69))) for _ in range(600)]
+    for coast in (11., 15.):
+        got = [rule(*f, coast=coast, seed=i) for i, f in enumerate(faults)]
+        want(f"{len(got)} faults, coasting {coast:.0f}: at a stop at most {max(g.stop for g in got):.3f} mL, {max(g.worst for g in got):.2f} mL "
+             f"in the worst hour, {max(g.total for g in got):.1f} mL in 3 h", max(g.worst for g in got) < .056 * 65)
+        want(f"  one stretch: at most {max(g.stretch for g in got):.1f} steps too many, {LOCK} would lock `extra`", max(g.stretch for g in got) < LOCK)
+        want(f"  60 s: at most {max(g.minute for g in got):.1f} doses turned at a limit of 275, 280 would lock `limit`", max(g.minute for g in got) < 280)
+    for limit in (306, 330):
+        top = max(rule(n, gap, o, coast=15., limit=limit, hours=1.).minute for n, gap in ((1, .01), (15, .1), (137, .5)) for o in np.geomspace(.02, 49, 30))
+        want(f"  the same at a limit of {limit}: at most {top:.1f}, {limit + 5} would lock", top < limit + 5)
+    print("  It comes and goes, and stays away just until the first step is back; coasting 15:")
+    for on in (1., 20., 80., 300., 1800.):
+        g = max((rule(n, gap, o, coast=15., on=on) for n, gap in ((1, .15), (15, 3.)) for o in (.2, 1., 5., 49.)), key=lambda g: g.worst)
+        want(f"  for {on:.0f} s each time: at most {g.worst:.2f} mL in the worst hour, {g.stops} stops in 3 h", g.worst < .056 * 65)
 
     print("A reading that is wrong, or a count that is:")
     for n, gap, wrong in ((1, 3., 1.), (3, 3., .5), (21, 4.5, 1.), (255, 40., 3.), (21, 4.5, 20.)):
         g = rule(n, gap, wrong=wrong)
-        want(f"rewards of {n}, encoder reads {wrong} too many: `encoder` {g.encoder} times in 4 h, never locked", g.encoder and not g.lock)
-    g = rule(21, 4.5, 1., legs="stuck")
-    want("the pump turns too far and the count at the legs is stuck: locked", g.lock)
-    want("the same, 40 steps too many already in the first dose: locked", rule(21, 4.5, 40., legs="stuck").lock)
-    for n, gap, over in ((1, 3., 2.), (3, 3., 2.), (21, 4.5, 1.), (21, 4.5, 2.), (255, 40., 2.)):
+        want(f"rewards of {n}, encoder reads {wrong} too many: {g.stops} stops, `encoder` at {g.encoder}", g.encoder == g.stops > 0)
+    for over in (1., 40.):
+        g = rule(21, 4.5, over, legs="stuck")
+        want(f"the pump turns {over:.0f} too far and the count at the legs is stuck: {g.stops} stops, `moved` at each", g.stops and not g.encoder)
+    for n, gap, over in ((1, 3., 2.), (3, 3., 2.), (21, 4.5, 1.), (255, 40., 2.)):
         g = rule(n, gap, over, legs="both")
-        want(f"both phases at once, {over} steps in each dose, rewards of {n}: locked, "
-             f"{g.until_lock or 0:.2f} mL, not taken for a wrong encoder", g.lock and not g.encoder)
-    want("left: an encoder that reads 30 too many in the first dose after ALIGN locks", rule(21, 4.5, wrong=30.).lock)
+        want(f"both phases at once, {over} steps in each dose, rewards of {n}: {g.stops} stops, not taken for a wrong encoder", g.stops and not g.encoder)
+    print("  left: an encoder that reads 30 too many in the first dose after ALIGN: `moved`, not `encoder`, "
+          f"at {rule(21, 4.5, wrong=30.).stops} stops")
 
     print("Planted faults, each must show:")
-    for n, gap in ((1, 3.), (3, 3.), (21, 4.5)):
-        g = rule(n, gap, 1., clear="all")
-        want(f"cleared at each rest: 1 step too many in rewards of {n} gives {g.total:.1f} mL in {(g.lock or 14400) / 3600:.1f} h, not 0.09",
-             g.total > .5)
+    g = max((rule(1, .15, float(o), quiet=0.) for o in np.geomspace(.1, .5, 20)), key=lambda g: g.worst)
+    want(f"the first step comes back after 100 doses alone: {g.worst:.1f} mL in the worst hour, {g.stops} stops in 3 h", g.worst > 4)
+    g = rule(1, .15, 49., tries=(5,))
+    want(f"no growing intervals: {g.worst:.0f} mL in the worst hour", g.worst > 10)
+    g = rule(15, 3., 1., clear="all")
+    want(f"cleared at each rest: rewards of 15, 3 s between, give {g.per_hour:.0f} mL an hour, {g.stops} stops", g.per_hour > 10)
     g = rule(1, 3., clear="negative")
     want(f"only a negative value cleared at each rest: a healthy pump reads up to {g.most:.1f} at a light instead of 2", g.most > 3)
-    g = rule(15, 3., 1., clear="all")
-    want(f"cleared at each rest: rewards of 15, 3 s between, give {g.per_hour or 0:.0f} mL an hour, stopped {g.stops} times", not g.lock and g.per_hour > 10)
     g = rule(1, 3., 2., legs="both", states=False)
-    want(f"the leg states aren't asked: both phases at once is never locked, `encoder` {g.encoder} times", not g.lock and g.encoder)
-    want("the count at the legs isn't asked: a wrong encoder locks", rule(21, 4.5, wrong=1., witness=False).lock)
+    want(f"the leg states aren't asked: both phases at once is taken for a wrong encoder {g.encoder} times", g.encoder)
+    want("the count at the legs isn't asked: a wrong encoder says `moved`", not rule(21, 4.5, wrong=1., witness=False).encoder)
 
     print("Own volume count, healthy, the sender asks as fast as it can:")
     for limit in (275, 306, 330):
