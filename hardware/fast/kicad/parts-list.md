@@ -39,7 +39,8 @@ With packs, plates, charger and cables about **€2,140, plus the assembly.** Si
 ## Mounting
 - **By hand, after the heat bracket is screwed on:** 2 pass transistors, 4 low-side bridge transistors.
 - **The five fiber ports** are soldered with their faces held in one plane, as in the slow design. **Its fixture has three places; the fast pump needs one with five.** Not drawn yet.
-- Not fitted: the two links beside the phase fuses (for the bench).
+- **The two links R315 and R365: Never fit for use. Bridges the pass transistor: no current limit, and 'run' no longer stops the motor's current. Bench only.**
+- **Before the order:** soft-ended types for the capacitors of the battery side, not chosen yet (specification, 14).
 
 ## Low stock, and second sources
 | Part | In stock | Second source |

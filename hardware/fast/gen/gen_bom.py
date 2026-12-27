@@ -51,7 +51,7 @@ def lines(every):
         how = "not fitted" if dnp else "by hand, with the heat bracket" if order in BY_HAND else "through hole, faces seated" if order in SEATED else "through hole" if hole else "surface"
         out.append({"order": order, "refs": " ".join(sorted(refs, key=key)), "per_board": 0 if dnp else len(refs), "value": " / ".join(sorted({every[r]["value"] for r in refs})),
                     "footprint": fp, "maker": p["maker"], "supplier": "" if dnp else "Farnell" if farnell else "DigiKey", "supplier_number": "" if dnp else farnell or p["number"],
-                    "mounting": how, "note": "wire link instead of the phase fuse, for the bench" if dnp and order == "none" else ""})
+                    "mounting": how, "note": "Never fit for use. Bridges the pass transistor: no current limit, and 'run' no longer stops the motor's current. Bench only." if dnp and order == "none" else ""})
     return sorted(out, key=lambda r: key(r["refs"].split()[0]))
 
 

@@ -15,7 +15,7 @@ tasks. "(3.2)" means a section of it. **Interface:** [`../../fast-interface.md`]
 ## Rules
 
 1. **No circuit board is ordered before all three are true:** the lever test (task P2) is done and its result fits the table in 3.5;
-   the fire check (task 10) is done and the owner has been told its result (the owner, 2026-12-27: "Accept, but check first (Recommended)"); and
+   the fire check (task 10) is done and the owner has been told its result (the owner, 2026-12-27: "Accept, but check first (Recommended)", then "Yes, with this fix (Recommended)"); and
    the owner has agreed to a firm price. The owner places or approves every order.
 2. Nothing of this pump is used with an animal before the welfare review ([`../../animal-welfare-review-fast.md`](../../animal-welfare-review-fast.md)) is finished and signed.
 3. The spec is the source. If a task shows that it is wrong, change the spec first, in the same commit, and say why.
@@ -150,7 +150,8 @@ The lever test can change one resistor (start current), one setting (ramp) or, a
 - [x] Repeat the placement with the real part count and the fourth fiber port at X 142; add that port to the floor plan. (`hardware/fast/kicad/parts-list.md`. The motor has no second source.)
 - [ ] Get a firm price for board, assembly and machined parts and **put it to the owner.** The spec's estimate, about €1,350, is already about €40 above what the owner agreed to.
 - [ ] **Confirm the price again after P2:** the lever test can change the motor or the pack.
-- [ ] **The fire check (specification, 14), during the layout and before anything is ordered:** what stands beside the parts that can short the motor rail (D107, C117, C118 and what else hangs on it), and how the parts inside the box burn: board, plugs, tube, gasket, wire insulation. C117 stands 0.5 mm beside the 2200 µF in the trial: move it, or say why not. **The owner is told the result.**
+- [ ] **The fire check (specification, 14), during the layout and before anything is ordered:** what stands beside the parts that can short the motor rail (D107, C117, C118 and what else hangs on it) **and the battery side** (C101, C103 (1 µF at the pack terminals), C105, C201, C204, C218 (10 µF), C111, C207 (2.2 µF), C110, D101, D102, U101, U102, U201, U202, U203, U206), and how the parts inside the box burn: board, plugs, tube, gasket, wire insulation. C117 stands 0.5 mm beside the 2200 µF in the trial: move it, or say why not. **The owner is told the result.**
+- [ ] **Capacitors that resist cracking** (the owner, 2026-12-27: "Yes, with this fix (Recommended)"): choose soft-ended types of the same value and size for C101, C103 (1 µF at the pack terminals), C105, C201, C204, C218 (10 µF), C111, C207 (2.2 µF), C118, C302 and C352, with stock; place them away from screws, terminals and the board's edges (specification, 14).
 - **Closed when:** the placement has no overlap, also in KiCad's check; the owner has answered on the price. **The board is still not ordered before P2 and the fire check.** Routing gets its own plan.
 
 ### Task 11: The lab's board protocol, before the layout

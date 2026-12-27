@@ -44,6 +44,7 @@ Main switch or power button fails closed,PWR_BTN GATE_MAIN,SQM120P04-04L@GATE_MA
 One 3.3 V regulator fails,V3F_SENSE VREF,TPS7A4533@+3V3_FPGA TPS7A4533@+3V3_MCU,its own supply the microcontroller compares with its built-in reference
 One 3.3 V shorted to ground,+5V +3V3_FPGA +3V3_MCU,TPS7A4501@+5V,
 A pack shorted on the board,PACK_A PACK_B GATE_A GATE_B,LTC4414@PACK_A LTC4414@PACK_B SMCJ20A@PACK_A SMCJ20A@PACK_B,
+A soft short on the battery side,PACK_A PACK_B VPACKS VBUS,C0805_1u_50V@PACK_A C0805_1u_50V@PACK_B C1210_10u_50V@VPACKS C1210_10u_50V@VBUS C1210_2u2_100V@VBUS,nobody notices it; soft-ended capacitors and placement make it rarer (specification 14)
 The only pack taken off,VBUS NRST,C_2200u_35V@VBUS,
 The ports' 5 V missing,+5V_PORTS V5P_SENSE,TPS7A4501@+5V_PORTS,the reading stands on sheet 6
 `+5V_STATUS` missing,+5V_STATUS,TPS7A4501@+5V_STATUS,"no chip reads that rail; both status lines go silent, the pump goes on"
