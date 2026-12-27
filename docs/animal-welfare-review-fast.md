@@ -147,7 +147,7 @@ Unplugging that fiber alone also stops it, but the doses already accepted still 
 - **After an over-current the pack stays off.** Take it off, wait, and put it back.
 - **Switch the pump off after the session.** At rest it empties a full pack in about 25 to 35 hours [calculated].
 
-**The pump is dark, and its report says `ports`:** its fiber ports have failed. No juice comes on request, and the stop from Xcon doesn't work either. Swap the pump and have it repaired.
+**After `ports`:** the pump may not hear requests. If no juice comes, swap this pump. The stop from Xcon may not work either: switch the pump off at the box.
 
 **After `input`, or if the pump says ready, gives no warning and no juice comes on request:** the pump doesn't hear requests, so the animal gets no juice from it. Check the reward fiber first. Swap the pump and have this one repaired.
 
